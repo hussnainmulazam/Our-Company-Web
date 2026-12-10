@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/components/Logo";
+import { NavbarLogoSwitcher } from "@/components/NavbarLogoSwitcher";
 import Link from "next/link";
 import { IconMenu2, IconX } from "@tabler/icons-react";
 import {
@@ -250,14 +250,7 @@ export const MobileNavToggle = ({
 };
 
 export const NavbarLogo = () => {
-  return (
-    <Link
-      href="/"
-      className="relative z-20 flex shrink-0 items-center px-2 py-1 text-sm font-normal text-black"
-    >
-      <Logo className="h-8 w-auto" priority />
-    </Link>
-  );
+  return <NavbarLogoSwitcher variant="company" />;
 };
 
 export const NavbarButton = ({

@@ -57,6 +57,25 @@ interface AdminShellProps {
   }) => React.ReactNode;
 }
 
+const SECTION_LABELS: Record<AdminShellProps["activeSection"], string> = {
+  overview: "Overview & Inquiries",
+  jobs: "Manage Jobs",
+  applications: "Applications",
+  users: "Users & Roles",
+  "institute-overview": "Institute Overview",
+  "institute-courses": "Courses",
+  "institute-instructors": "Instructors",
+  "institute-batches": "Batches",
+  "institute-enrollments": "Enrollments",
+  "institute-students": "Students",
+  "institute-attendance": "Attendance",
+  "institute-results": "Results & Marks",
+  "institute-fees": "Fees & Payments",
+  "institute-announcements": "Announcements",
+  "institute-certificates": "Certificates",
+  "institute-enquiries": "Enquiries",
+};
+
 export function AdminShell({
   activeSection,
   onSelectCompanyTab,
@@ -216,9 +235,9 @@ export function AdminShell({
     <div
       role="group"
       aria-label="Switch Admin Workspace"
-      className={`grid grid-cols-2 gap-1 rounded-xl p-1 ${
+      className={`inline-flex items-center gap-1 rounded-xl p-1 ${
         size === "sidebar"
-          ? "bg-white/10 border border-white/10"
+          ? "w-full grid grid-cols-2 bg-white/10 border border-white/10"
           : "bg-slate-100 border border-slate-200"
       }`}
     >
@@ -236,27 +255,41 @@ export function AdminShell({
       >
         <Building2 className="w-3.5 h-3.5" /> AivonTech
       </Link>
-      <Link
-        href="/admin/institute"
-        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-          activeWorkspace === "institute"
-            ? "bg-[#00B4D8] text-[#0F2544] shadow-xs"
-            : size === "sidebar"
-              ? "text-slate-300 hover:text-white"
-              : "text-slate-600 hover:text-[#1A365D]"
-        }`}
-      >
-        <GraduationCap className="w-3.5 h-3.5" /> Institute
-      </Link>
+      <div className="flex items-center gap-0.5 flex-1">
+        <Link
+          href="/admin/institute"
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+            activeWorkspace === "institute"
+              ? "bg-[#00B4D8] text-[#0F2544] shadow-xs"
+              : size === "sidebar"
+                ? "text-slate-300 hover:text-white"
+                : "text-slate-600 hover:text-[#1A365D]"
+          }`}
+        >
+          <GraduationCap className="w-3.5 h-3.5" /> Institute
+        </Link>
+        {size === "header" && (
+          <a
+            href="/admin/institute"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open Institute Admin in new tab"
+            title="Open Institute Admin in new tab"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1A365D] hover:bg-white transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
+      </div>
     </div>
   );
 
   return (
     <>
       <DashboardWorkspaceShell
-        brandTitle={activeWorkspace === "institute" ? "AivonTech Institute" : "AIvontech"}
+        brandTitle="AIvontech"
         brandSubtitle="Admin Console"
-        brandHref={activeWorkspace === "institute" ? "/admin/institute" : "/admin"}
+        brandHref="/admin"
         roleBadge={user.role}
         userName={user.name}
         userEmail={user.email}
@@ -267,22 +300,26 @@ export function AdminShell({
             <ShieldCheck className="w-5 h-5 text-[#00B4D8] shrink-0 hidden sm:block" />
             <div className="min-w-0">
               <p className="text-sm sm:text-base font-extrabold text-[#1A365D] truncate">
-                {activeWorkspace === "institute"
-                  ? "AivonTech Institute Management"
-                  : "AivonTech Company Management"}
+                {activeWorkspace === "institute" ? "AivonTech Institute" : "AivonTech Company"}
+                <span className="text-slate-400 font-normal mx-1.5">·</span>
+                <span className="text-[#0096B8]">{SECTION_LABELS[activeSection]}</span>
               </p>
             </div>
           </div>
         }
         headerCenter={workspaceToggle("header")}
         headerRight={
-          <Link
-            href={activeWorkspace === "institute" ? "/institute" : "/"}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-xs font-bold transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-[#00B4D8]" />
-            {activeWorkspace === "institute" ? "View Institute" : "View Website"}
-          </Link>
+          <div className="hidden sm:flex items-center gap-2">
+            <a
+              href={activeWorkspace === "institute" ? "/institute" : "/"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-xs font-bold transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#00B4D8]" />
+              {activeWorkspace === "institute" ? "Institute Site" : "Company Site"}
+            </a>
+          </div>
         }
         onLogout={handleLogout}
       >

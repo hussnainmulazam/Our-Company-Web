@@ -86,7 +86,12 @@ export default function NavbarDemo() {
             {user ? (
               <>
                 {user.role === "admin" && (
-                  <NavbarButton href="/admin?workspace=choose" variant="secondary">
+                  <NavbarButton
+                    href="/admin?workspace=choose"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="secondary"
+                  >
                     Admin Console
                   </NavbarButton>
                 )}
@@ -154,6 +159,8 @@ export default function NavbarDemo() {
                   {user.role === "admin" && (
                     <NavbarButton
                       href="/admin?workspace=choose"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onClick={() => setIsMobileMenuOpen(false)}
                       variant="secondary"
                       className="w-full"

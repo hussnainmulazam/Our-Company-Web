@@ -9,11 +9,12 @@ import {
   LogIn,
   LogOut,
   Menu,
+  ShieldCheck,
   UserCheck,
   X,
 } from "lucide-react";
-import { Logo } from "@/components/Logo";
-import { api, type StudentProfileRecord } from "@/lib/api";
+import { NavbarLogoSwitcher } from "@/components/NavbarLogoSwitcher";
+import { api, type StudentProfileRecord, type UserPublic } from "@/lib/api";
 
 const INSTITUTE_NAV_LINKS = [
   { label: "Home", href: "/institute" },
@@ -27,19 +28,25 @@ export function InstituteNavbar() {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [student, setStudent] = useState<StudentProfileRecord | null>(null);
+  const [companyUser, setCompanyUser] = useState<UserPublic | null>(null);
 
   useEffect(() => {
     let active = true;
-    api.institute.auth
-      .session()
-      .then((res) => {
-        if (active) {
-          setStudent(res.data.authenticated ? res.data.student : null);
+    Promise.allSettled([api.institute.auth.session(), api.auth.session()]).then(
+      ([stuResult, coResult]) => {
+        if (!active) return;
+        if (stuResult.status === "fulfilled") {
+          setStudent(stuResult.value.data.authenticated ? stuResult.value.data.student : null);
+        } else {
+          setStudent(null);
         }
-      })
-      .catch(() => {
-        if (active) setStudent(null);
-      });
+        if (coResult.status === "fulfilled") {
+          setCompanyUser(coResult.value.authenticated ? coResult.value.user : null);
+        } else {
+          setCompanyUser(null);
+        }
+      },
+    );
     return () => {
       active = false;
     };
@@ -92,22 +99,7 @@ export function InstituteNavbar() {
 
       {/* Main Institute Navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Link
-          href="/institute"
-          className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8] rounded-xl"
-        >
-          <span className="w-9 h-9 rounded-xl bg-[#1A365D] flex items-center justify-center p-1.5 shadow-sm group-hover:bg-[#00B4D8] transition-colors">
-            <Logo variant="icon" className="w-full h-full" />
-          </span>
-          <div className="leading-tight">
-            <span className="block text-base sm:text-lg font-extrabold tracking-tight text-[#1A365D]">
-              AivonTech <span className="text-[#00B4D8]">Institute</span>
-            </span>
-            <span className="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Engineering Academy
-            </span>
-          </div>
-        </Link>
+        <NavbarLogoSwitcher variant="institute" />
 
         {/* Desktop Links */}
         <nav aria-label="AivonTech Institute navigation" className="hidden md:flex items-center gap-1">
@@ -143,6 +135,16 @@ export function InstituteNavbar() {
 
         {/* Desktop Auth Actions */}
         <div className="hidden md:flex items-center gap-2.5">
+          {companyUser?.role === "admin" && (
+            <a
+              href="/admin/institute"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-xs font-bold transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#00B4D8]" /> Admin Console
+            </a>
+          )}
           {student ? (
             <>
               <Link
@@ -228,6 +230,17 @@ export function InstituteNavbar() {
           </nav>
 
           <div className="pt-2 border-t border-slate-100 space-y-2.5">
+            {companyUser?.role === "admin" && (
+              <a
+                href="/admin/institute"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1A365D] hover:bg-slate-50"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#00B4D8]" /> Institute Admin Console
+              </a>
+            )}
             {student ? (
               <button
                 type="button"
