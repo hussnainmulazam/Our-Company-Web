@@ -28,7 +28,7 @@ export function SiteChromeShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         <InstituteNavbar />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pt-20">{children}</main>
         <InstituteFooter />
       </>
     );

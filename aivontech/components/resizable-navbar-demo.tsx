@@ -80,46 +80,30 @@ export default function NavbarDemo() {
       <Navbar>
         {/* Desktop Navigation */}
         <NavBody>
-          <NavbarLogo />
+          <NavbarLogo userRole={user?.role} />
           <NavItems items={navItems} />
           <div className="relative z-20 flex shrink-0 items-center gap-2 whitespace-nowrap">
             {user ? (
-              <>
-                {user.role === "admin" && (
-                  <NavbarButton
-                    href="/admin?workspace=choose"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="secondary"
-                  >
-                    Admin Console
-                  </NavbarButton>
-                )}
-                <NavbarButton href="/dashboard" variant="secondary">
-                  Dashboard
-                </NavbarButton>
-                <NavbarButton
-                  as="button"
-                  type="button"
-                  onClick={handleLogout}
-                  variant="secondary"
-                >
-                  Sign out
-                </NavbarButton>
-              </>
+              <NavbarButton
+                as="button"
+                type="button"
+                onClick={handleLogout}
+                variant="primary"
+              >
+                Sign out
+              </NavbarButton>
             ) : (
-              <NavbarButton href="/login" variant="secondary">
+              <NavbarButton href="/login" variant="primary">
                 Sign in
               </NavbarButton>
             )}
-            <NavbarButton href="/contact" variant="primary">Book a call</NavbarButton>
           </div>
         </NavBody>
 
         {/* Mobile Navigation */}
         <MobileNav>
           <MobileNavHeader>
-            <NavbarLogo />
+            <NavbarLogo userRole={user?.role} />
             <MobileNavToggle
               isOpen={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -153,34 +137,24 @@ export default function NavbarDemo() {
                 </Link>
               ),
             )}
-            <div className="flex w-full flex-col gap-3">
+            <div className="flex w-full flex-col gap-3 pt-2 border-t border-slate-100">
               {user ? (
                 <>
-                  {user.role === "admin" && (
+                  {user.role === "user" && (
                     <NavbarButton
-                      href="/admin?workspace=choose"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="/dashboard"
                       onClick={() => setIsMobileMenuOpen(false)}
                       variant="secondary"
                       className="w-full"
                     >
-                      Admin Console
+                      Client Dashboard
                     </NavbarButton>
                   )}
-                  <NavbarButton
-                    href="/dashboard"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    variant="secondary"
-                    className="w-full"
-                  >
-                    Dashboard
-                  </NavbarButton>
                   <NavbarButton
                     as="button"
                     type="button"
                     onClick={handleLogout}
-                    variant="secondary"
+                    variant="primary"
                     className="w-full"
                   >
                     Sign out
@@ -190,20 +164,12 @@ export default function NavbarDemo() {
                 <NavbarButton
                   href="/login"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  variant="secondary"
+                  variant="primary"
                   className="w-full"
                 >
                   Sign in
                 </NavbarButton>
               )}
-              <NavbarButton
-                href="/contact"
-                onClick={() => setIsMobileMenuOpen(false)}
-                variant="primary"
-                className="w-full"
-              >
-                Book a call
-              </NavbarButton>
             </div>
           </MobileNavMenu>
         </MobileNav>

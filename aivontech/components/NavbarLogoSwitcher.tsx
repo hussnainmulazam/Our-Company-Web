@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Building2,
-  ChevronDown,
   ExternalLink,
   GraduationCap,
+  LayoutDashboard,
   ShieldCheck,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 interface NavbarLogoSwitcherProps {
   variant: "company" | "institute";
+  userRole?: string | null;
 }
 
-export function NavbarLogoSwitcher({ variant }: NavbarLogoSwitcherProps) {
+export function NavbarLogoSwitcher({ variant, userRole }: NavbarLogoSwitcherProps) {
   const [open, setOpen] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -34,7 +35,7 @@ export function NavbarLogoSwitcher({ variant }: NavbarLogoSwitcherProps) {
     }
     closeTimerRef.current = setTimeout(() => {
       setOpen(false);
-    }, 140);
+    }, 150);
   };
 
   useEffect(() => {
@@ -61,56 +62,47 @@ export function NavbarLogoSwitcher({ variant }: NavbarLogoSwitcherProps) {
       className="relative z-30 flex shrink-0 items-center"
       onMouseEnter={openMenu}
       onMouseLeave={scheduleClose}
+      onFocus={openMenu}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          scheduleClose();
+        }
+      }}
     >
-      <div className="flex items-center gap-1">
-        {variant === "company" ? (
-          <Link
-            href="/"
-            className="flex shrink-0 items-center px-2 py-1 text-sm font-normal text-black rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
-          >
-            <Logo className="h-8 w-auto" priority />
-          </Link>
-        ) : (
-          <Link
-            href="/institute"
-            className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8] rounded-xl pr-1"
-          >
-            <span className="w-9 h-9 rounded-xl bg-[#1A365D] flex items-center justify-center p-1.5 shadow-sm group-hover:bg-[#00B4D8] transition-colors">
-              <Logo variant="icon" className="w-full h-full" />
-            </span>
-            <div className="leading-tight">
-              <span className="block text-base sm:text-lg font-extrabold tracking-tight text-[#1A365D]">
-                AivonTech <span className="text-[#00B4D8]">Institute</span>
-              </span>
-              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                Engineering Academy
-              </span>
-            </div>
-          </Link>
-        )}
-
-        <button
-          type="button"
-          aria-label="Open platform and admin switcher"
+      {variant === "company" ? (
+        <Link
+          href="/"
+          aria-haspopup="menu"
           aria-expanded={open}
-          onClick={() => setOpen((prev) => !prev)}
-          className={`p-1 rounded-lg text-slate-400 hover:text-[#1A365D] hover:bg-slate-100/80 transition-all ${
-            open ? "rotate-180 text-[#00B4D8]" : ""
-          }`}
+          className="flex shrink-0 items-center px-2 py-1 text-sm font-normal text-black rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
         >
-          <ChevronDown className="w-3.5 h-3.5" />
-        </button>
-      </div>
+          <Logo className="h-8 w-auto" priority />
+        </Link>
+      ) : (
+        <Link
+          href="/institute"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="flex shrink-0 items-center gap-2.5 group px-1 py-0.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
+        >
+          <span className="w-8 h-8 rounded-xl bg-[#1A365D] flex items-center justify-center p-1.5 shadow-sm group-hover:bg-[#00B4D8] transition-colors">
+            <Logo variant="icon" className="w-full h-full" />
+          </span>
+          <span className="text-sm sm:text-base font-extrabold tracking-tight text-[#1A365D] whitespace-nowrap">
+            AivonTech <span className="text-[#00B4D8]">Institute</span>
+          </span>
+        </Link>
+      )}
 
       {open && (
         <div
           role="menu"
-          aria-label="AivonTech sites and admin consoles"
+          aria-label="AivonTech platforms and admin consoles"
           onMouseEnter={openMenu}
           onMouseLeave={scheduleClose}
-          className="absolute left-0 top-full pt-2 w-72 z-50"
+          className="absolute left-0 top-full pt-2.5 w-72 z-50"
         >
-          <div className="rounded-2xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-900/10 p-2 space-y-1">
+          <div className="rounded-2xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-900/12 p-2 space-y-1">
             <p className="px-3 pt-1.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
               Websites
             </p>
@@ -128,7 +120,7 @@ export function NavbarLogoSwitcher({ variant }: NavbarLogoSwitcherProps) {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-xs font-extrabold truncate">AivonTech Company</span>
-                    <span className="block text-[11px] text-slate-500 truncate">Main site &amp; Careers</span>
+                    <span className="block text-[11px] text-slate-500 truncate">Services &amp; Careers</span>
                   </span>
                 </span>
               </Link>
@@ -191,6 +183,25 @@ export function NavbarLogoSwitcher({ variant }: NavbarLogoSwitcherProps) {
                 </span>
                 <ExternalLink className="w-3.5 h-3.5 text-[#00B4D8] shrink-0" />
               </a>
+            )}
+
+            {userRole === "user" && (
+              <Link
+                href="/dashboard"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[#1A365D] hover:bg-slate-100/80 transition-colors"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-lg bg-slate-100 text-[#1A365D] flex items-center justify-center shrink-0">
+                    <LayoutDashboard className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-extrabold truncate">Client Dashboard</span>
+                    <span className="block text-[11px] text-slate-500 truncate">Inquiries &amp; profile</span>
+                  </span>
+                </span>
+              </Link>
             )}
 
             <div className="my-1.5 border-t border-slate-100" />

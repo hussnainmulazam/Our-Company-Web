@@ -249,8 +249,8 @@ export const MobileNavToggle = ({
   );
 };
 
-export const NavbarLogo = () => {
-  return <NavbarLogoSwitcher variant="company" />;
+export const NavbarLogo = ({ userRole }: { userRole?: string | null }) => {
+  return <NavbarLogoSwitcher variant="company" userRole={userRole} />;
 };
 
 export const NavbarButton = ({
