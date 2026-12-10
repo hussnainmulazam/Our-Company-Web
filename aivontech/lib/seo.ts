@@ -62,6 +62,53 @@ export function buildPageMetadata({
   };
 }
 
+export function buildInstituteMetadata({
+  title,
+  description,
+  path,
+  extraKeywords = [],
+}: {
+  title: string;
+  description: string;
+  path: string;
+  extraKeywords?: string[];
+}): Metadata {
+  const canonical = path.startsWith("/") ? path : `/${path}`;
+  return {
+    title,
+    description,
+    keywords: [
+      "AivonTech Institute",
+      "AI Engineering Training",
+      "Software Development Bootcamp",
+      ...extraKeywords,
+      "AIvontech",
+    ],
+    alternates: { canonical },
+    openGraph: {
+      title: `${title} | AivonTech Institute`,
+      description,
+      url: canonical,
+      type: "website",
+      siteName: "AivonTech Institute",
+      images: [
+        {
+          url: "/companylogo/aivontech-logo-stacked.png",
+          width: 1200,
+          height: 960,
+          alt: "AivonTech Institute — Practical AI & Software Engineering Academy",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | AivonTech Institute`,
+      description,
+      images: ["/companylogo/aivontech-icon-512.png"],
+    },
+  };
+}
+
 export function getOrganizationJsonLd() {
   return {
     "@context": "https://schema.org",

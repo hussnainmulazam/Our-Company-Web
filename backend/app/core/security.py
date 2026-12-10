@@ -16,10 +16,37 @@ from app.core.config import get_settings
 _password_hasher = PasswordHasher()
 
 _PASSWORD_SPECIAL_RE = re.compile(r"[^A-Za-z0-9]")
+_COMMON_PASSWORDS = frozenset(
+    {
+        "password",
+        "password1",
+        "password1!",
+        "password123",
+        "password123!",
+        "p@ssword1",
+        "p@ssw0rd",
+        "admin123",
+        "admin@123",
+        "admin123!",
+        "qwerty123",
+        "qwerty123!",
+        "welcome1!",
+        "welcome123",
+        "welcome@123",
+        "abc12345!",
+        "12345678",
+        "123456789",
+        "letmein1!",
+        "changeme1!",
+        "iloveyou1!",
+    }
+)
 
 
 def validate_password_strength(password: str) -> str:
-    """Enforce server-side password policy and return the password if valid."""
+    """Enforce server-side password policy and reject common weak passwords."""
+    if password.strip().lower() in _COMMON_PASSWORDS:
+        raise ValueError("Password is too common. Please choose a stronger passphrase.")
     errors: list[str] = []
     if len(password) < 8:
         errors.append("at least 8 characters")

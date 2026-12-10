@@ -34,6 +34,10 @@ export default function NavbarDemo() {
       link: "/careers",
     },
     {
+      name: "AivonTech Institute",
+      link: "/institute",
+    },
+    {
       name: "Contact",
       link: "/contact",
     },

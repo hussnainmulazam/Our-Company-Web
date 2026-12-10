@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     COOKIE_DOMAIN: str | None = None
     ACCESS_COOKIE_NAME: str = "aivontech_access_token"
     REFRESH_COOKIE_NAME: str = "aivontech_refresh_token"
+    STUDENT_ACCESS_COOKIE_NAME: str = "aivontech_student_access_token"
+    STUDENT_REFRESH_COOKIE_NAME: str = "aivontech_student_refresh_token"
 
     # Google OAuth 2.0 / OIDC
     GOOGLE_CLIENT_ID: str = ""

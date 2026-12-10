@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import logging
+import secrets
 import uuid
 
 from fastapi import HTTPException, Response, status
@@ -17,14 +18,22 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
+from app.models.institute import AuditLog, Student
 from app.models.user import OAuthAccount, RefreshToken, User, VerificationToken, ensure_utc, utcnow
 from app.services.oauth import OAuthUserProfile
 
 logger = logging.getLogger(__name__)
 
 
-def set_auth_cookies(response: Response, *, access_token: str, refresh_token: str) -> None:
-    """Set HttpOnly, Secure, SameSite=Lax access and refresh cookies."""
+def set_auth_cookies(
+    response: Response,
+    *,
+    access_token: str,
+    refresh_token: str,
+    access_cookie_name: str | None = None,
+    refresh_cookie_name: str | None = None,
+) -> None:
+    """Set HttpOnly, Secure access and refresh cookies using specified or default names."""
     settings = get_settings()
     cookie_kwargs = {
         "httponly": True,
@@ -36,28 +45,55 @@ def set_auth_cookies(response: Response, *, access_token: str, refresh_token: st
         cookie_kwargs["domain"] = settings.COOKIE_DOMAIN
 
     response.set_cookie(
-        key=settings.ACCESS_COOKIE_NAME,
+        key=access_cookie_name or settings.ACCESS_COOKIE_NAME,
         value=access_token,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         **cookie_kwargs,
     )
     response.set_cookie(
-        key=settings.REFRESH_COOKIE_NAME,
+        key=refresh_cookie_name or settings.REFRESH_COOKIE_NAME,
         value=refresh_token,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
         **cookie_kwargs,
     )
 
 
-def clear_auth_cookies(response: Response) -> None:
+def set_student_auth_cookies(response: Response, *, access_token: str, refresh_token: str) -> None:
+    """Set isolated student cookies without touching company/admin session cookies."""
+    settings = get_settings()
+    set_auth_cookies(
+        response,
+        access_token=access_token,
+        refresh_token=refresh_token,
+        access_cookie_name=settings.STUDENT_ACCESS_COOKIE_NAME,
+        refresh_cookie_name=settings.STUDENT_REFRESH_COOKIE_NAME,
+    )
+
+
+def clear_auth_cookies(
+    response: Response,
+    *,
+    access_cookie_name: str | None = None,
+    refresh_cookie_name: str | None = None,
+) -> None:
     """Expire access and refresh cookies on logout or invalid session."""
     settings = get_settings()
     delete_kwargs = {"path": "/", "samesite": settings.COOKIE_SAMESITE}
     if settings.COOKIE_DOMAIN:
         delete_kwargs["domain"] = settings.COOKIE_DOMAIN
 
-    response.delete_cookie(key=settings.ACCESS_COOKIE_NAME, **delete_kwargs)
-    response.delete_cookie(key=settings.REFRESH_COOKIE_NAME, **delete_kwargs)
+    response.delete_cookie(key=access_cookie_name or settings.ACCESS_COOKIE_NAME, **delete_kwargs)
+    response.delete_cookie(key=refresh_cookie_name or settings.REFRESH_COOKIE_NAME, **delete_kwargs)
+
+
+def clear_student_auth_cookies(response: Response) -> None:
+    """Clear only student cookies, keeping any admin/company session intact."""
+    settings = get_settings()
+    clear_auth_cookies(
+        response,
+        access_cookie_name=settings.STUDENT_ACCESS_COOKIE_NAME,
+        refresh_cookie_name=settings.STUDENT_REFRESH_COOKIE_NAME,
+    )
 
 
 def create_session_tokens(
@@ -154,6 +190,107 @@ def authenticate_admin_user(session: Session, *, email: str, password: str) -> U
     return user
 
 
+def _generate_unique_student_code(session: Session) -> str:
+    """Generate a unique public student enrollment identifier like AIV-STU-8F2K1A."""
+    for _ in range(10):
+        candidate = f"AIV-STU-{secrets.token_hex(3).upper()}"
+        exists = session.exec(
+            select(Student.id).where(Student.enrollment_code == candidate)
+        ).first()
+        if not exists:
+            return candidate
+    return f"AIV-STU-{uuid.uuid4().hex[:8].upper()}"
+
+
+def signup_student(
+    session: Session,
+    *,
+    email: str,
+    name: str,
+    password: str,
+    phone: str | None = None,
+    city: str | None = None,
+    education: str | None = None,
+    ip_address: str | None = None,
+) -> tuple[User, Student]:
+    """Register a student user (strictly role='student') and linked Student profile atomically."""
+    normalized_email = email.strip().lower()
+    existing = session.exec(select(User).where(User.email == normalized_email)).first()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Registration could not be completed. Please verify your details or sign in.",
+        )
+
+    user = User(
+        email=normalized_email,
+        name=name.strip(),
+        hashed_password=hash_password(password),
+        is_active=True,
+        is_verified=True,
+        role="student",
+    )
+    session.add(user)
+    try:
+        session.flush()
+        student = Student(
+            user_id=user.id,
+            enrollment_code=_generate_unique_student_code(session),
+            phone=phone,
+            city=city,
+            education=education,
+            is_active=True,
+        )
+        session.add(student)
+        session.flush()
+        session.add(
+            AuditLog(
+                actor_id=user.id,
+                actor_email=user.email,
+                actor_role=user.role,
+                action="student.signup",
+                entity_type="student",
+                entity_id=str(student.id),
+                details={"enrollment_code": student.enrollment_code},
+                ip_address=ip_address,
+            )
+        )
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Registration could not be completed. Please verify your details or sign in.",
+        ) from exc
+
+    session.refresh(user)
+    session.refresh(student)
+    return user, student
+
+
+def authenticate_student_user(session: Session, *, email: str, password: str) -> tuple[User, Student]:
+    """Verify credentials and require an active role=='student' account + profile."""
+    user = authenticate_user(session, email=email, password=password)
+    if user.role != "student":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+    student = session.exec(
+        select(Student).where(
+            Student.user_id == user.id,
+            Student.deleted_at.is_(None),
+            Student.is_active == True,  # noqa: E712
+        )
+    ).first()
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Student account is inactive or unavailable. Please contact Admissions.",
+        )
+    return user, student
+
+
 def change_user_password(
     session: Session,
     *,
@@ -187,6 +324,7 @@ def rotate_refresh_token(
     raw_refresh_token: str,
     user_agent: str | None = None,
     ip_address: str | None = None,
+    allowed_roles: tuple[str, ...] | None = None,
 ) -> tuple[User, str, str]:
     """Validate and rotate a refresh token, revoking the token family on reuse."""
     token_digest = hash_token(raw_refresh_token)
@@ -230,6 +368,8 @@ def rotate_refresh_token(
 
     user = session.get(User, rt.user_id)
     if not user or not user.is_active:
+        raise invalid_exc
+    if allowed_roles is not None and user.role not in allowed_roles:
         raise invalid_exc
 
     # Issue replacement refresh token in the same family

@@ -2,10 +2,8 @@
 import type { Metadata } from "next";
 import { Inter, Geist } from "next/font/google";
 import "./globals.css";
-import { Footer } from "@/components/Footer";
 import { cn } from "@/lib/utils";
-import NavbarDemo from "@/components/resizable-navbar-demo";
-import { FloatingContact } from "@/components/floating-contact";
+import { SiteChromeShell } from "@/components/SiteChromeShell";
 import { getOrganizationJsonLd, SITE_URL, TRENDING_SEO_KEYWORDS } from "@/lib/seo";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -93,12 +91,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(getOrganizationJsonLd()) }}
         />
-        <NavbarDemo />
-        <main className="flex-1 pt-20">
-          {children}
-        </main>
-        <Footer />
-        <FloatingContact />
+        <SiteChromeShell>{children}</SiteChromeShell>
       </body>
     </html>
   );
