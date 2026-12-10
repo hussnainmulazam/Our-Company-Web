@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { NavbarLogoSwitcher } from "@/components/NavbarLogoSwitcher";
+import { Logo } from "@/components/Logo";
 import {
   MobileNav,
   MobileNavHeader,
@@ -63,13 +63,23 @@ export function InstituteNavbar() {
       <Navbar>
         {/* Desktop Floating Navbar (matches AivonTech Company Navbar) */}
         <NavBody>
-          <NavbarLogoSwitcher variant="institute" />
+          <Link
+            href="/institute"
+            className="flex shrink-0 items-center gap-2.5 group px-1 py-0.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
+          >
+            <span className="w-8 h-8 rounded-xl bg-[#1A365D] flex items-center justify-center p-1.5 shadow-sm group-hover:bg-[#00B4D8] transition-colors">
+              <Logo variant="icon" className="w-full h-full" />
+            </span>
+            <span className="text-sm sm:text-base font-extrabold tracking-tight text-[#1A365D] whitespace-nowrap">
+              AivonTech <span className="text-[#00B4D8]">Institute</span>
+            </span>
+          </Link>
           <NavItems items={navItems} />
           <div className="relative z-20 flex shrink-0 items-center gap-2 whitespace-nowrap">
             {student ? (
               <>
                 <NavbarButton href="/institute/student" variant="secondary">
-                  My Learning
+                  Dashboard
                 </NavbarButton>
                 <NavbarButton
                   as="button"
@@ -96,7 +106,17 @@ export function InstituteNavbar() {
         {/* Mobile Floating Navbar */}
         <MobileNav>
           <MobileNavHeader>
-            <NavbarLogoSwitcher variant="institute" />
+            <Link
+              href="/institute"
+              className="flex shrink-0 items-center gap-2.5 group px-1 py-0.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#1A365D] flex items-center justify-center p-1.5 shadow-sm group-hover:bg-[#00B4D8] transition-colors">
+                <Logo variant="icon" className="w-full h-full" />
+              </span>
+              <span className="text-sm sm:text-base font-extrabold tracking-tight text-[#1A365D] whitespace-nowrap">
+                AivonTech <span className="text-[#00B4D8]">Institute</span>
+              </span>
+            </Link>
             <MobileNavToggle
               isOpen={mobileOpen}
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -140,7 +160,7 @@ export function InstituteNavbar() {
                     variant="secondary"
                     className="w-full"
                   >
-                    My Learning
+                    Dashboard
                   </NavbarButton>
                   <NavbarButton
                     as="button"

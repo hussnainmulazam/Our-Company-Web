@@ -56,10 +56,10 @@ function VerifyEmailContent() {
             <h1 className="text-2xl font-extrabold text-[#1A365D]">Email Verified</h1>
             <p className="text-slate-600 text-sm">{message}</p>
             <Link
-              href="/dashboard"
+              href="/"
               className="inline-block px-6 py-3 bg-[#1A365D] text-white font-bold rounded-xl text-sm"
             >
-              Go to Dashboard
+              Back to Home
             </Link>
           </>
         )}

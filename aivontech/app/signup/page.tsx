@@ -49,7 +49,7 @@ export default function SignupPage() {
         email: email.trim(),
         password,
       });
-      router.push("/dashboard");
+      router.push("/");
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {

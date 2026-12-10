@@ -7,7 +7,7 @@ const REFRESH_COOKIE = "aivontech_refresh_token";
 const STUDENT_ACCESS_COOKIE = "aivontech_student_access_token";
 const STUDENT_REFRESH_COOKIE = "aivontech_student_refresh_token";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
+const PROTECTED_PREFIXES = ["/admin"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 const STUDENT_PROTECTED_PREFIXES = ["/institute/student"];
@@ -53,8 +53,7 @@ export function middleware(request: NextRequest) {
     );
 
   if (isProtected && !hasCompanySession) {
-    const loginPath = pathname.startsWith("/admin") ? "/admin/login" : "/login";
-    const loginUrl = new URL(loginPath, request.url);
+    const loginUrl = new URL("/admin/login", request.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
@@ -68,7 +67,7 @@ export function middleware(request: NextRequest) {
       !requestedNext.startsWith("//") &&
       !requestedNext.includes("\\")
         ? requestedNext
-        : "/dashboard";
+        : "/";
     return NextResponse.redirect(new URL(safeInstituteNext, request.url));
   }
 
@@ -77,7 +76,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
     "/admin",
     "/admin/:path*",
     "/login",

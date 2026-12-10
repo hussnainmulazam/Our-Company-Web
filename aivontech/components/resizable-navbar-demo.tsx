@@ -139,27 +139,15 @@ export default function NavbarDemo() {
             )}
             <div className="flex w-full flex-col gap-3 pt-2 border-t border-slate-100">
               {user ? (
-                <>
-                  {user.role === "user" && (
-                    <NavbarButton
-                      href="/dashboard"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      variant="secondary"
-                      className="w-full"
-                    >
-                      Client Dashboard
-                    </NavbarButton>
-                  )}
-                  <NavbarButton
-                    as="button"
-                    type="button"
-                    onClick={handleLogout}
-                    variant="primary"
-                    className="w-full"
-                  >
-                    Sign out
-                  </NavbarButton>
-                </>
+                <NavbarButton
+                  as="button"
+                  type="button"
+                  onClick={handleLogout}
+                  variant="primary"
+                  className="w-full"
+                >
+                  Sign out
+                </NavbarButton>
               ) : (
                 <NavbarButton
                   href="/login"

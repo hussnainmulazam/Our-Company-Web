@@ -33,7 +33,7 @@ function GoogleIcon() {
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const nextPath = searchParams.get("next") || "/";
   const oauthError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
@@ -51,7 +51,7 @@ function LoginFormContent() {
     try {
       const auth = await api.auth.login({ email: email.trim(), password });
       const explicitNext = searchParams.get("next");
-      const defaultTarget = auth.user?.role === "admin" ? "/admin?workspace=choose" : "/dashboard";
+      const defaultTarget = auth.user?.role === "admin" ? "/admin?workspace=choose" : "/";
       const candidateNext = explicitNext || defaultTarget;
       const safeNext =
         candidateNext.startsWith("/") && !candidateNext.startsWith("//")
