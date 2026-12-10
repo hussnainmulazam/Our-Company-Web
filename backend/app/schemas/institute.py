@@ -383,6 +383,19 @@ class StudentLoginRequest(BaseModel):
         return str(v).strip().lower()
 
 
+class StudentActivateRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    phone: str | None = Field(default=None, max_length=40)
+    city: str | None = Field(default=None, max_length=120)
+    education: str | None = Field(default=None, max_length=200)
+
+    @field_validator("phone", "city", "education", mode="before")
+    @classmethod
+    def _clean_optional_fields(cls, v: str | None) -> str | None:
+        return sanitize_text(v) or None
+
+
 class StudentProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

@@ -9,8 +9,11 @@ import {
   Calendar,
   Clock,
   GraduationCap,
+  Layers,
+  RotateCcw,
   Search,
   Sparkles,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -131,38 +134,55 @@ export function CoursesCatalog() {
           </div>
 
           {/* Dynamic Categories from DB */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setPage(1);
-                setSelectedCategory("");
-              }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
-                selectedCategory === ""
-                  ? "bg-[#1A365D] text-white border-[#1A365D]"
-                  : "bg-slate-50 text-slate-600 border-slate-200 hover:border-[#00B4D8]"
-              }`}
-            >
-              All Categories ({total})
-            </button>
-            {categories.map((cat) => (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={cat.name}
                 type="button"
                 onClick={() => {
                   setPage(1);
-                  setSelectedCategory(cat.name);
+                  setSelectedCategory("");
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
-                  selectedCategory === cat.name
+                  selectedCategory === ""
                     ? "bg-[#1A365D] text-white border-[#1A365D]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:border-[#00B4D8]"
                 }`}
               >
-                {cat.name} ({cat.course_count})
+                All Categories
               </button>
-            ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setSelectedCategory(cat.name);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                    selectedCategory === cat.name
+                      ? "bg-[#1A365D] text-white border-[#1A365D]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:border-[#00B4D8]"
+                  }`}
+                >
+                  {cat.name} ({cat.course_count})
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-slate-500 font-semibold">
+              <span>
+                Showing {courses.length} of {total} active {total === 1 ? "course" : "courses"}
+              </span>
+              {(search || selectedCategory || selectedLevel) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 text-[#00B4D8] hover:text-[#1A365D] font-bold"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
@@ -271,18 +291,40 @@ export function CoursesCatalog() {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-[#00B4D8]" />
-                        <span>
+                        <span
+                          className={
+                            course.seats_left === 0
+                              ? "text-rose-600 font-bold"
+                              : course.seats_left <= 5
+                                ? "text-amber-700 font-bold"
+                                : ""
+                          }
+                        >
                           {course.seats_left > 0
                             ? `${course.seats_left} seats left`
                             : "Waitlist / Full"}
                         </span>
                       </div>
-                      {course.start_date && (
-                        <div className="flex items-center gap-1.5 col-span-2">
-                          <Calendar className="w-3.5 h-3.5 text-[#00B4D8]" />
-                          <span>Starts {new Date(course.start_date).toLocaleDateString()}</span>
+                      {course.instructor && (
+                        <div className="flex items-center gap-1.5 col-span-2 truncate">
+                          <UserCheck className="w-3.5 h-3.5 text-[#00B4D8] shrink-0" />
+                          <span className="truncate">Instructor: {course.instructor.full_name}</span>
                         </div>
                       )}
+                      {course.syllabus && course.syllabus.length > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-[#00B4D8]" />
+                          <span>{course.syllabus.length} Modules</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#00B4D8]" />
+                        <span>
+                          {course.start_date
+                            ? `Starts ${new Date(course.start_date).toLocaleDateString()}`
+                            : "Open Enrollment"}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between pt-2">
@@ -301,7 +343,7 @@ export function CoursesCatalog() {
                         href={`/institute/courses/${course.slug}`}
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1A365D] hover:bg-[#00B4D8] text-white text-xs font-bold transition-colors"
                       >
-                        View Course <ArrowRight className="w-3.5 h-3.5" />
+                        Syllabus &amp; Apply <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -310,6 +352,32 @@ export function CoursesCatalog() {
             ))}
           </div>
         )}
+
+        {/* Admissions Support Banner */}
+        <section className="bg-white border border-slate-200 rounded-[1.75rem] p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-lg font-extrabold text-[#1A365D]">
+              Need advice choosing a cohort or schedule?
+            </h2>
+            <p className="text-sm text-slate-600">
+              Speak directly with AivonTech Institute Admissions on prerequisites, batch timings, or fee structure.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link
+              href="/institute#enquiry"
+              className="px-5 py-2.5 rounded-xl bg-[#1A365D] hover:bg-[#00B4D8] text-white text-xs font-bold transition-colors"
+            >
+              Ask Admissions
+            </Link>
+            <Link
+              href="/institute/verify"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 hover:border-[#00B4D8] text-[#1A365D] text-xs font-bold transition-colors"
+            >
+              Verify Certificate
+            </Link>
+          </div>
+        </section>
 
         {/* Pagination */}
         {totalPages > 1 && (

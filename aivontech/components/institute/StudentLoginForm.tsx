@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, GraduationCap, Loader2, Lock, Mail } from "lucide-react";
 import { ToastContainer, type ToastItem } from "@/components/admin/ToastBanner";
+import { ExistingCompanySessionCard } from "@/components/institute/ExistingCompanySessionCard";
 import { Logo } from "@/components/Logo";
 import { api, ApiError } from "@/lib/api";
 import { sanitizeInstituteNextPath } from "@/lib/utils";
@@ -33,6 +34,24 @@ export function StudentLoginForm() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const navigateToStudentPortal = useCallback(() => {
+    const rawNext =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
+    const safeNext = sanitizeInstituteNextPath(rawNext, "/institute/student");
+    router.push(safeNext);
+    router.refresh();
+  }, [router]);
+
+  const handleSessionError = useCallback(
+    (msg: string) => {
+      setErrorMessage(msg);
+      pushToast("error", msg);
+    },
+    [pushToast],
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -46,13 +65,7 @@ export function StudentLoginForm() {
     setSubmitting(true);
     try {
       await api.institute.auth.login({ email: email.trim(), password });
-      const rawNext =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("next")
-          : null;
-      const safeNext = sanitizeInstituteNextPath(rawNext, "/institute/student");
-      router.push(safeNext);
-      router.refresh();
+      navigateToStudentPortal();
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.message : "Unable to sign in right now. Please try again.";
@@ -87,6 +100,12 @@ export function StudentLoginForm() {
             {errorMessage}
           </div>
         )}
+
+        <ExistingCompanySessionCard
+          mode="login"
+          onActivated={navigateToStudentPortal}
+          onError={handleSessionError}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">

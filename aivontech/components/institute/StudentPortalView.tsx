@@ -70,6 +70,14 @@ const STATUS_BADGE: Record<string, string> = {
   dropped: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
+const STATUS_HINT: Record<string, string> = {
+  applied: "Application received — awaiting Admissions review",
+  approved: "Application approved — batch schedule assignment in progress",
+  active: "Actively enrolled — attendance, marks, and batch tracking enabled",
+  completed: "Program completed — check Certificates tab for verified credentials",
+  dropped: "Enrollment withdrawn",
+};
+
 export function StudentPortalView() {
   const router = useRouter();
   const [student, setStudent] = useState<StudentProfileRecord | null>(null);
@@ -242,8 +250,12 @@ export function StudentPortalView() {
         </section>
 
         {/* Real DB KPI Summary */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("courses")}
+            className="text-left bg-white border border-slate-200 hover:border-[#00B4D8] rounded-2xl p-5 shadow-xs flex items-center gap-4 transition-colors"
+          >
             <div className="w-11 h-11 rounded-xl bg-[#00B4D8]/10 text-[#00B4D8] flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
@@ -251,9 +263,13 @@ export function StudentPortalView() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Enrollments</p>
               <p className="text-2xl font-extrabold text-[#1A365D]">{student.enrollments_count}</p>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("courses")}
+            className="text-left bg-white border border-slate-200 hover:border-[#00B4D8] rounded-2xl p-5 shadow-xs flex items-center gap-4 transition-colors"
+          >
             <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <CalendarCheck className="w-5 h-5" />
             </div>
@@ -261,9 +277,29 @@ export function StudentPortalView() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Active Courses</p>
               <p className="text-2xl font-extrabold text-[#1A365D]">{student.active_courses_count}</p>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("academics")}
+            className="text-left bg-white border border-slate-200 hover:border-[#00B4D8] rounded-2xl p-5 shadow-xs flex items-center gap-4 transition-colors"
+          >
+            <div className="w-11 h-11 rounded-xl bg-cyan-50 text-[#00B4D8] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Attendance</p>
+              <p className="text-2xl font-extrabold text-[#1A365D]">
+                {attendance ? `${attendance.attendance_percentage}%` : "0%"}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("certificates")}
+            className="text-left bg-white border border-slate-200 hover:border-[#00B4D8] rounded-2xl p-5 shadow-xs flex items-center gap-4 transition-colors"
+          >
             <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5" />
             </div>
@@ -271,7 +307,7 @@ export function StudentPortalView() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Completed</p>
               <p className="text-2xl font-extrabold text-[#1A365D]">{student.completed_courses_count}</p>
             </div>
-          </div>
+          </button>
         </section>
 
         {/* Portal Tab Navigation */}
@@ -489,6 +525,10 @@ export function StudentPortalView() {
                           {enr.status}
                         </span>
                       </div>
+
+                      <p className="text-xs text-slate-500">
+                        {STATUS_HINT[enr.status] || STATUS_HINT.applied}
+                      </p>
 
                       {/* Progress Bar */}
                       <div className="space-y-1.5">

@@ -808,6 +808,7 @@ const NON_REFRESHABLE_PATHS = new Set([
   `${API_BASE}/auth/logout`,
   `${API_BASE}/institute/auth/login`,
   `${API_BASE}/institute/auth/signup`,
+  `${API_BASE}/institute/auth/activate-student`,
   `${API_BASE}/institute/auth/refresh`,
   `${API_BASE}/institute/auth/logout`,
   `${API_BASE}/institute/auth/session`,
@@ -859,10 +860,20 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
     const data = await res.json();
     if (data?.success === false) {
       const details = data.errors ?? data?.error?.details;
-      let msg = data.message || data?.error?.message || "Request failed.";
+      let msg = String(data.message || data?.error?.message || "Request failed.").replace(
+        /^Value error,\s*/i,
+        "",
+      );
       if (Array.isArray(details) && details.length > 0 && details[0]?.message) {
-        const firstField = details[0]?.field ? `${details[0].field}: ` : "";
-        msg = `${firstField}${details[0].message}`;
+        const cleanDetail = String(details[0].message).replace(/^Value error,\s*/i, "");
+        const rawField = details[0]?.field ? String(details[0].field) : "";
+        const formattedField = rawField
+          ? `${rawField
+              .replace(/^body\./i, "")
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (ch) => ch.toUpperCase())}: `
+          : "";
+        msg = `${formattedField}${cleanDetail}`;
       }
       return new ApiError(res.status, msg, data?.error?.code || "api_error", details);
     }
@@ -994,8 +1005,19 @@ export const api = {
         body: JSON.stringify(payload),
         skipAuthRefresh: true,
       }),
-    googleLoginUrl: () =>
-      process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL || `${API_BASE}/auth/google/login`,
+    googleLoginUrl: (nextPath?: string) => {
+      const base = process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL || `${API_BASE}/auth/google/login`;
+      if (
+        nextPath &&
+        nextPath.startsWith("/institute") &&
+        !nextPath.startsWith("//") &&
+        !nextPath.includes("\\")
+      ) {
+        const sep = base.includes("?") ? "&" : "?";
+        return `${base}${sep}next=${encodeURIComponent(nextPath)}`;
+      }
+      return base;
+    },
   },
   users: {
     updateMe: (payload: { name?: string; avatar_url?: string }) =>
@@ -1620,6 +1642,16 @@ export const api = {
         apiFetch<ApiEnvelope<StudentAuthData>>("/institute/auth/login", {
           method: "POST",
           body: JSON.stringify(payload),
+          skipAuthRefresh: true,
+        }),
+      activateStudent: (payload?: {
+        phone?: string | null;
+        city?: string | null;
+        education?: string | null;
+      }) =>
+        apiFetch<ApiEnvelope<StudentAuthData>>("/institute/auth/activate-student", {
+          method: "POST",
+          body: payload ? JSON.stringify(payload) : undefined,
           skipAuthRefresh: true,
         }),
       session: () =>

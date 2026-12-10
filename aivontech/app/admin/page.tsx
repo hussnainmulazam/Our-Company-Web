@@ -1,10 +1,14 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Briefcase,
+  Building2,
   FileText,
+  GraduationCap,
   Loader2,
   Mail,
   MessageSquare,
@@ -348,6 +352,7 @@ function AdminDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
+  const isChoosingWorkspace = searchParams.get("workspace") === "choose";
   const activeTab: CompanyTab =
     urlTab === "jobs" || urlTab === "applications" || urlTab === "users" || urlTab === "overview"
       ? urlTab
@@ -362,14 +367,67 @@ function AdminDashboardContent() {
 
   return (
     <AdminShell activeSection={activeTab} onSelectCompanyTab={setActiveTab}>
-      {({ user, pushToast }) => (
-        <AdminCompanyPortal
-          user={user}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          pushToast={pushToast}
-        />
-      )}
+      {({ user, pushToast }) =>
+        isChoosingWorkspace ? (
+          <div className="bg-white border border-slate-200 rounded-[2rem] p-8 sm:p-10 shadow-sm space-y-6">
+            <div className="space-y-1.5">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-[#00B4D8]">
+                Select Admin Workspace
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1A365D]">
+                Which portal do you want to manage?
+              </h2>
+              <p className="text-sm text-slate-500">
+                Both workspaces share one secure Admin Console. You can switch anytime using the toggle in the top header.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <button
+                type="button"
+                onClick={() => router.replace("/admin")}
+                className="text-left group rounded-[1.75rem] border-2 border-slate-200 hover:border-[#1A365D] bg-[#F8FAFC] hover:bg-white p-6 sm:p-7 space-y-4 transition-all"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-[#1A365D] text-white flex items-center justify-center shadow-sm">
+                  <Building2 className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-extrabold text-[#1A365D] group-hover:text-[#00B4D8] transition-colors flex items-center justify-between">
+                    AivonTech Company <ArrowRight className="w-5 h-5" />
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Manage enterprise job postings, career applications, inbound project inquiries, newsletter subscribers, and user roles.
+                  </p>
+                </div>
+              </button>
+
+              <Link
+                href="/admin/institute"
+                className="group rounded-[1.75rem] border-2 border-slate-200 hover:border-[#00B4D8] bg-[#F8FAFC] hover:bg-white p-6 sm:p-7 space-y-4 transition-all block"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-[#00B4D8] text-white flex items-center justify-center shadow-sm">
+                  <GraduationCap className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-extrabold text-[#1A365D] group-hover:text-[#00B4D8] transition-colors flex items-center justify-between">
+                    AivonTech Institute <ArrowRight className="w-5 h-5" />
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Manage active courses, instructors, cohorts/batches, student applications, attendance, exam marks, fee invoices, notices, and certificates.
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <AdminCompanyPortal
+            user={user}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            pushToast={pushToast}
+          />
+        )
+      }
     </AdminShell>
   );
 }

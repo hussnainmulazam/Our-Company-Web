@@ -5,8 +5,11 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
+  BadgeCheck,
   BookOpen,
   Calendar,
+  CalendarCheck,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -35,7 +38,7 @@ export function CourseDetailView({
   const [course, setCourse] = useState<CourseRecord | null>(initialCourse);
   const [loading, setLoading] = useState(!initialCourse);
   const [notFoundError, setNotFoundError] = useState(false);
-  const [expandedModule, setExpandedModule] = useState<number>(0);
+  const [expandedModules, setExpandedModules] = useState<number[]>([0]);
 
   const [studentSession, setStudentSession] = useState<StudentProfileRecord | null>(null);
   const [existingEnrollment, setExistingEnrollment] = useState<EnrollmentRecord | null>(null);
@@ -259,19 +262,42 @@ export function CourseDetailView({
             </section>
 
             <section className="bg-white border border-slate-200 rounded-[2rem] p-6 sm:p-8 shadow-sm space-y-5">
-              <h2 className="text-xl font-extrabold text-[#1A365D] flex items-center gap-2">
-                <Layers className="w-5 h-5 text-[#00B4D8]" /> Curriculum & Syllabus
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-extrabold text-[#1A365D] flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-[#00B4D8]" /> Curriculum &amp; Syllabus (
+                  {course.syllabus?.length ?? 0} Modules)
+                </h2>
+                {course.syllabus && course.syllabus.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allIndices = course.syllabus.map((_, i) => i);
+                      setExpandedModules((prev) =>
+                        prev.length === allIndices.length ? [] : allIndices,
+                      );
+                    }}
+                    className="text-xs font-bold text-[#00B4D8] hover:underline"
+                  >
+                    {expandedModules.length === course.syllabus.length
+                      ? "Collapse All"
+                      : "Expand All Modules"}
+                  </button>
+                )}
+              </div>
 
               {course.syllabus && course.syllabus.length > 0 ? (
                 <div className="space-y-3">
                   {course.syllabus.map((mod, idx) => {
-                    const isOpen = expandedModule === idx;
+                    const isOpen = expandedModules.includes(idx);
                     return (
                       <div key={mod.module} className="border border-slate-200 rounded-2xl overflow-hidden">
                         <button
                           type="button"
-                          onClick={() => setExpandedModule(isOpen ? -1 : idx)}
+                          onClick={() =>
+                            setExpandedModules((prev) =>
+                              isOpen ? prev.filter((item) => item !== idx) : [...prev, idx],
+                            )
+                          }
                           className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left bg-slate-50/70 hover:bg-slate-100/70 transition-colors"
                         >
                           <div>
@@ -306,6 +332,31 @@ export function CourseDetailView({
                   Detailed week-by-week syllabus modules will be shared upon batch orientation.
                 </p>
               )}
+            </section>
+
+            {/* Deliverables & Academic Standards */}
+            <section className="bg-white border border-slate-200 rounded-[2rem] p-6 sm:p-8 shadow-sm space-y-5">
+              <h2 className="text-xl font-extrabold text-[#1A365D] flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#00B4D8]" /> Program Standards &amp; Student Benefits
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 space-y-1">
+                  <p className="font-bold text-[#1A365D] flex items-center gap-2">
+                    <CalendarCheck className="w-4 h-4 text-[#00B4D8]" /> Structured Cohort Schedule
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Assigned to a fixed batch with instructor-led sessions and live attendance logs inside My Learning.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 space-y-1">
+                  <p className="font-bold text-[#1A365D] flex items-center gap-2">
+                    <BadgeCheck className="w-4 h-4 text-[#00B4D8]" /> Verified Graduation Certificate
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Downloadable PDF credential upon completion, backed by a public employer verification URL.
+                  </p>
+                </div>
+              </div>
             </section>
           </div>
 
@@ -360,6 +411,17 @@ export function CourseDetailView({
                   {course.seats_left === 0 ? "Batch Currently Full" : "Enroll / Apply Now"}
                 </button>
               )}
+
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                  How Enrollment Works
+                </p>
+                <ol className="text-xs text-slate-600 space-y-1.5 list-decimal list-inside">
+                  <li>Apply with your Student account (or Google/AivonTech login).</li>
+                  <li>Admissions reviews and assigns your batch schedule.</li>
+                  <li>Track attendance, fee status, marks &amp; certificates in My Learning.</li>
+                </ol>
+              </div>
             </div>
 
             {course.instructor && (

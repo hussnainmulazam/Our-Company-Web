@@ -49,8 +49,14 @@ function LoginFormContent() {
     setErrorMessage(null);
 
     try {
-      await api.auth.login({ email: email.trim(), password });
-      const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard";
+      const auth = await api.auth.login({ email: email.trim(), password });
+      const explicitNext = searchParams.get("next");
+      const defaultTarget = auth.user?.role === "admin" ? "/admin?workspace=choose" : "/dashboard";
+      const candidateNext = explicitNext || defaultTarget;
+      const safeNext =
+        candidateNext.startsWith("/") && !candidateNext.startsWith("//")
+          ? candidateNext
+          : defaultTarget;
       router.push(safeNext);
       router.refresh();
     } catch (err) {
@@ -81,7 +87,7 @@ function LoginFormContent() {
         </div>
 
         <a
-          href={api.auth.googleLoginUrl()}
+          href={api.auth.googleLoginUrl(nextPath)}
           className="w-full h-12 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#1A365D] font-semibold text-sm flex items-center justify-center gap-3 transition-colors shadow-sm"
         >
           <GoogleIcon />

@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.deps import (
     get_current_student,
     get_current_student_user,
+    get_current_user,
     get_optional_student_user,
     require_role,
 )
@@ -68,6 +69,7 @@ from app.schemas.institute import (
     ResultListData,
     ResultResponse,
     ResultUpdate,
+    StudentActivateRequest,
     StudentAttendanceSummary,
     StudentAuthData,
     StudentFeesSummaryData,
@@ -79,6 +81,7 @@ from app.schemas.institute import (
     ThumbnailUploadData,
 )
 from app.services.auth_service import (
+    activate_existing_company_user_as_student,
     authenticate_student_user,
     clear_student_auth_cookies,
     create_session_tokens,
@@ -295,6 +298,59 @@ def student_login(
     )
 
 
+@auth_router.post("/activate-student", response_model=ApiResponse[StudentAuthData])
+@limiter.limit("10/minute")
+def student_activate_existing_account(
+    request: Request,
+    response: Response,
+    payload: StudentActivateRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> ApiResponse[StudentAuthData]:
+    """Activate an Institute Student profile for an authenticated AivonTech company account without altering User.role."""
+    _verify_csrf_origin(request)
+    user_agent, ip = _client_meta(request)
+    student, created = activate_existing_company_user_as_student(
+        session,
+        user=current_user,
+        phone=payload.phone if payload else None,
+        city=payload.city if payload else None,
+        education=payload.education if payload else None,
+    )
+    access_token, refresh_token, _ = create_session_tokens(
+        session,
+        user=current_user,
+        user_agent=user_agent,
+        ip_address=ip,
+    )
+    record_audit_log(
+        session,
+        actor=current_user,
+        action="student.activate" if created else "student.login",
+        entity_type="student",
+        entity_id=student.id,
+        details={
+            "enrollment_code": student.enrollment_code,
+            "via": "company_session",
+            "created": created,
+        },
+        ip_address=ip,
+    )
+    session.commit()
+    session.refresh(student)
+    set_student_auth_cookies(response, access_token=access_token, refresh_token=refresh_token)
+    profile = serialize_student_profile(session, user=current_user, student=student)
+    return ApiResponse(
+        success=True,
+        message=(
+            "Student profile activated for your AivonTech account."
+            if created
+            else "Signed in to AivonTech Institute."
+        ),
+        data=StudentAuthData(user=UserPublic.model_validate(current_user), student=profile),
+    )
+
+
 @auth_router.get("/session", response_model=ApiResponse[StudentSessionData])
 def student_session_status(
     current_user: User | None = Depends(get_optional_student_user),
@@ -353,7 +409,7 @@ def student_refresh_session(
             raw_refresh_token=raw_refresh,
             user_agent=user_agent,
             ip_address=ip,
-            allowed_roles=("student",),
+            allowed_roles=("student", "user"),
         )
     except HTTPException:
         clear_student_auth_cookies(response)

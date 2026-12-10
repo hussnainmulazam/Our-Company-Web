@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Briefcase,
+  Building2,
   CheckCircle2,
+  GraduationCap,
   Loader2,
   LogOut,
   MessageSquare,
@@ -49,6 +51,10 @@ export default function DashboardPage() {
           api.careers.listMyApplications(),
         ]);
         if (!active) return;
+        if (me.role === "student") {
+          router.replace("/institute/student");
+          return;
+        }
         setUser(me);
         setNameInput(me.name);
         setMyContacts(contactsRes.items);
@@ -172,12 +178,20 @@ export default function DashboardPage() {
               </button>
             )}
             {user.role === "admin" && (
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1A365D] text-white hover:bg-[#0c1f3a] text-xs font-bold transition-colors"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#00B4D8]" /> Admin Console
-              </Link>
+              <>
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1A365D] text-white hover:bg-[#0c1f3a] text-xs font-bold transition-colors"
+                >
+                  <Building2 className="w-4 h-4 text-[#00B4D8]" /> Company Admin
+                </Link>
+                <Link
+                  href="/admin/institute"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00B4D8] text-white hover:bg-cyan-600 text-xs font-bold transition-colors"
+                >
+                  <GraduationCap className="w-4 h-4" /> Institute Admin
+                </Link>
+              </>
             )}
             <button
               type="button"
@@ -190,7 +204,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Actions Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             href="/contact"
             className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-[#1A365D] hover:border-[#00B4D8] transition-colors shadow-sm"
@@ -211,6 +225,13 @@ export default function DashboardPage() {
           >
             <span>View All Services</span>
             <ArrowRight className="w-4 h-4 text-[#00B4D8]" />
+          </Link>
+          <Link
+            href="/institute/login"
+            className="flex items-center justify-between rounded-2xl border border-cyan-200 bg-cyan-50/70 px-5 py-4 text-sm font-bold text-[#1A365D] hover:border-[#00B4D8] transition-colors shadow-sm"
+          >
+            <span>AivonTech Institute Portal</span>
+            <GraduationCap className="w-4 h-4 text-[#00B4D8]" />
           </Link>
         </div>
 

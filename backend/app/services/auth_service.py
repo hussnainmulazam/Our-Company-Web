@@ -269,9 +269,9 @@ def signup_student(
 
 
 def authenticate_student_user(session: Session, *, email: str, password: str) -> tuple[User, Student]:
-    """Verify credentials and require an active role=='student' account + profile."""
+    """Verify credentials and require an eligible student or linked company user with active Student profile."""
     user = authenticate_user(session, email=email, password=password)
-    if user.role != "student":
+    if user.role not in ("student", "user"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -284,11 +284,70 @@ def authenticate_student_user(session: Session, *, email: str, password: str) ->
         )
     ).first()
     if student is None:
+        if user.role == "user":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No active student profile found for this AivonTech account yet. Please activate your student profile using your AivonTech session.",
+            )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Student account is inactive or unavailable. Please contact Admissions.",
         )
     return user, student
+
+
+def activate_existing_company_user_as_student(
+    session: Session,
+    *,
+    user: User,
+    phone: str | None = None,
+    city: str | None = None,
+    education: str | None = None,
+) -> tuple[Student, bool]:
+    """Attach or resume an active Student profile for an authenticated company user without altering User.role."""
+    if user.role not in ("user", "student"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrators cannot activate a student portal profile.",
+        )
+
+    existing = session.exec(select(Student).where(Student.user_id == user.id)).first()
+    if existing is not None:
+        if existing.deleted_at is not None or not existing.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Student account is inactive or unavailable. Please contact Admissions.",
+            )
+        updated = False
+        if phone and not existing.phone:
+            existing.phone = phone
+            updated = True
+        if city and not existing.city:
+            existing.city = city
+            updated = True
+        if education and not existing.education:
+            existing.education = education
+            updated = True
+        if updated:
+            existing.updated_at = utcnow()
+            session.add(existing)
+            session.flush()
+            session.refresh(existing)
+        return existing, False
+
+    student = Student(
+        user_id=user.id,
+        enrollment_code=_generate_unique_student_code(session),
+        phone=phone,
+        city=city,
+        education=education,
+        is_active=True,
+        is_sample=False,
+    )
+    session.add(student)
+    session.flush()
+    session.refresh(student)
+    return student, True
 
 
 def change_user_password(

@@ -18,6 +18,7 @@ import { api, type StudentProfileRecord } from "@/lib/api";
 const INSTITUTE_NAV_LINKS = [
   { label: "Home", href: "/institute" },
   { label: "Courses", href: "/institute/courses" },
+  { label: "Verify Certificate", href: "/institute/verify" },
   { label: "About", href: "/institute/about" },
 ] as const;
 

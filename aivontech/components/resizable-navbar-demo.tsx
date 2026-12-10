@@ -85,6 +85,11 @@ export default function NavbarDemo() {
           <div className="relative z-20 flex shrink-0 items-center gap-2 whitespace-nowrap">
             {user ? (
               <>
+                {user.role === "admin" && (
+                  <NavbarButton href="/admin?workspace=choose" variant="secondary">
+                    Admin Console
+                  </NavbarButton>
+                )}
                 <NavbarButton href="/dashboard" variant="secondary">
                   Dashboard
                 </NavbarButton>
@@ -146,6 +151,16 @@ export default function NavbarDemo() {
             <div className="flex w-full flex-col gap-3">
               {user ? (
                 <>
+                  {user.role === "admin" && (
+                    <NavbarButton
+                      href="/admin?workspace=choose"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      variant="secondary"
+                      className="w-full"
+                    >
+                      Admin Console
+                    </NavbarButton>
+                  )}
                   <NavbarButton
                     href="/dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}

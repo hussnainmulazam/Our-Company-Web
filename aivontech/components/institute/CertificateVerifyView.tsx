@@ -116,6 +116,35 @@ export function CertificateVerifyView({
           </div>
         )}
 
+        {!loading && !record && !notFound && (
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#00B4D8]">
+                1. Enter Credential Code
+              </span>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Look up using either the verification code (<span className="font-mono">AIV-VER-...</span>) or certificate number printed on the graduate PDF.
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#00B4D8]">
+                2. Instant Registry Match
+              </span>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Confirms graduate name, completed program, student ID, issue date, and academic grade directly from AivonTech Institute records.
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#00B4D8]">
+                3. Revocation Check
+              </span>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Clearly displays authentic vs revoked credential status so employers and institutions can rely on verified outcomes.
+              </p>
+            </div>
+          </section>
+        )}
+
         {!loading && notFound && (
           <div className="bg-white border border-rose-200 rounded-[2rem] p-8 sm:p-10 text-center space-y-3 shadow-sm">
             <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />

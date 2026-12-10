@@ -61,7 +61,15 @@ export function middleware(request: NextRequest) {
 
   const isAuthPage = AUTH_PAGES.some((page) => pathname === page);
   if (isAuthPage && hasCompanySession) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    const requestedNext = request.nextUrl.searchParams.get("next");
+    const safeInstituteNext =
+      requestedNext &&
+      (requestedNext === "/institute" || requestedNext.startsWith("/institute/")) &&
+      !requestedNext.startsWith("//") &&
+      !requestedNext.includes("\\")
+        ? requestedNext
+        : "/dashboard";
+    return NextResponse.redirect(new URL(safeInstituteNext, request.url));
   }
 
   return NextResponse.next();

@@ -312,9 +312,34 @@ def reset_password(
     return MessageResponse(message="Password has been reset successfully. Please sign in.")
 
 
+def _safe_institute_next(next_path: str | None) -> str | None:
+    """Allow only internal /institute* post-OAuth redirects (blocks open redirects)."""
+    if not next_path:
+        return None
+    candidate = next_path.strip()
+    if (
+        not candidate.startswith("/institute")
+        or candidate.startswith("//")
+        or "\\" in candidate
+        or "\r" in candidate
+        or "\n" in candidate
+    ):
+        return None
+    parsed = urlparse(candidate)
+    if parsed.scheme or parsed.netloc:
+        return None
+    if not (parsed.path == "/institute" or parsed.path.startswith("/institute/")):
+        return None
+    return candidate
+
+
 @router.get("/{provider}/login")
 @limiter.limit("20/minute")
-async def oauth_login(provider: str, request: Request):
+async def oauth_login(
+    provider: str,
+    request: Request,
+    next: str | None = Query(default=None, max_length=256),
+):
     """Redirect user to configured OAuth 2.0 / OIDC provider with state + PKCE."""
     if provider not in OAUTH_PROVIDER_REGISTRY:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unsupported OAuth provider.")
@@ -325,6 +350,13 @@ async def oauth_login(provider: str, request: Request):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"{provider.capitalize()} OAuth is not configured on this server.",
         )
+
+    safe_next = _safe_institute_next(next)
+    if "session" in request.scope:
+        if safe_next:
+            request.session["oauth_next"] = safe_next
+        else:
+            request.session.pop("oauth_next", None)
 
     redirect_uri = get_provider_redirect_uri(provider)
     return await client.authorize_redirect(request, redirect_uri)
@@ -346,6 +378,12 @@ async def handle_oauth_callback(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"{provider.capitalize()} OAuth is not configured on this server.",
         )
+
+    oauth_next = (
+        _safe_institute_next(request.session.pop("oauth_next", None))
+        if "session" in request.scope
+        else None
+    )
 
     frontend_base = settings.FRONTEND_URL.rstrip("/")
     try:
@@ -384,8 +422,9 @@ async def handle_oauth_callback(
             purpose="oauth_handoff",
             expires_minutes=2,
         )
+        next_suffix = f"&next={quote(oauth_next, safe='')}" if oauth_next else ""
         return RedirectResponse(
-            url=f"{frontend_base}{settings.API_V1_PREFIX}/auth/oauth/exchange?code={quote(handoff_code)}",
+            url=f"{frontend_base}{settings.API_V1_PREFIX}/auth/oauth/exchange?code={quote(handoff_code)}{next_suffix}",
             status_code=status.HTTP_302_FOUND,
         )
 
@@ -393,7 +432,11 @@ async def handle_oauth_callback(
     access_token, refresh_token, _ = create_session_tokens(
         session, user=user, user_agent=user_agent, ip_address=ip
     )
-    redirect_response = RedirectResponse(url=f"{frontend_base}/dashboard", status_code=status.HTTP_302_FOUND)
+    default_path = "/admin?workspace=choose" if user.role == "admin" else "/dashboard"
+    target_path = oauth_next or default_path
+    redirect_response = RedirectResponse(
+        url=f"{frontend_base}{target_path}", status_code=status.HTTP_302_FOUND
+    )
     set_auth_cookies(redirect_response, access_token=access_token, refresh_token=refresh_token)
     return redirect_response
 
@@ -403,6 +446,7 @@ async def handle_oauth_callback(
 def exchange_oauth_handoff(
     request: Request,
     code: str = Query(min_length=16, max_length=256),
+    next: str | None = Query(default=None, max_length=256),
     session: Session = Depends(get_session),
 ):
     """Exchange a single-use OAuth handoff token on the frontend domain to set first-party cookies."""
@@ -420,7 +464,11 @@ def exchange_oauth_handoff(
     access_token, refresh_token, _ = create_session_tokens(
         session, user=user, user_agent=user_agent, ip_address=ip
     )
-    redirect_response = RedirectResponse(url=f"{frontend_base}/dashboard", status_code=status.HTTP_302_FOUND)
+    default_path = "/admin?workspace=choose" if user.role == "admin" else "/dashboard"
+    target_path = _safe_institute_next(next) or default_path
+    redirect_response = RedirectResponse(
+        url=f"{frontend_base}{target_path}", status_code=status.HTTP_302_FOUND
+    )
     set_auth_cookies(redirect_response, access_token=access_token, refresh_token=refresh_token)
     return redirect_response
 

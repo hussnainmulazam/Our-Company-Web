@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Loader2, Lock, ShieldAlert } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { api, ApiError, type UserPublic } from "@/lib/api";
 
 interface Props {
@@ -14,6 +14,9 @@ export function ForcePasswordChangeCard({ user, onPasswordChanged, onLogout }: P
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -79,13 +82,21 @@ export function ForcePasswordChangeCard({ user, onPasswordChanged, onLogout }: P
             <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               id="current-password"
-              type="password"
+              type={showCurrent ? "text" : "password"}
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
-              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
             />
+            <button
+              type="button"
+              aria-label={showCurrent ? "Hide current password" : "Show current password"}
+              onClick={() => setShowCurrent((prev) => !prev)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
@@ -97,14 +108,22 @@ export function ForcePasswordChangeCard({ user, onPasswordChanged, onLogout }: P
             <KeyRound className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               id="new-password"
-              type="password"
+              type={showNew ? "text" : "password"}
               required
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="At least 8 chars, upper, lower & number"
-              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+              placeholder="At least 8 chars, upper, lower, number & symbol"
+              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
             />
+            <button
+              type="button"
+              aria-label={showNew ? "Hide new password" : "Show new password"}
+              onClick={() => setShowNew((prev) => !prev)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
@@ -116,14 +135,22 @@ export function ForcePasswordChangeCard({ user, onPasswordChanged, onLogout }: P
             <KeyRound className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               id="confirm-new-password"
-              type="password"
+              type={showConfirm ? "text" : "password"}
               required
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter new password"
-              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+              className="w-full h-11 bg-[#F8FAFC] border border-slate-200 rounded-xl pl-11 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
             />
+            <button
+              type="button"
+              aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+              onClick={() => setShowConfirm((prev) => !prev)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 

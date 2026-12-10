@@ -10,8 +10,8 @@ import {
   Bell,
   BookOpen,
   Briefcase,
+  Building2,
   CalendarCheck,
-  CheckCircle2,
   ClipboardCheck,
   CreditCard,
   FileText,
@@ -89,7 +89,7 @@ export function AdminShell({
         const me = await api.auth.me();
         if (!active) return;
         if (me.role !== "admin") {
-          router.replace(me.role === "student" ? "/institute" : "/dashboard");
+          router.replace(`/admin/login?next=${encodeURIComponent(pathname || "/admin")}`);
           return;
         }
         setUser(me);
@@ -222,24 +222,47 @@ export function AdminShell({
     },
   ];
 
+  const activeWorkspace: "company" | "institute" = activeSection.startsWith("institute-")
+    ? "institute"
+    : "company";
+
   const renderSidebarLinks = (closeOnClick = false) => (
-    <nav aria-label="Admin navigation" className="space-y-6">
-      <div className="space-y-1.5">
-        <p className="px-3 text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
-          Company Portal
-        </p>
-        {companyNavItems.map(({ id, label, Icon, href }) => {
-          const isActive = activeSection === id;
-          if (onSelectCompanyTab) {
+    <nav aria-label="Admin navigation" className="space-y-4">
+      {activeWorkspace === "company" ? (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between px-3 pb-1">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#1A365D] flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-[#00B4D8]" /> AivonTech Company
+            </p>
+          </div>
+          {companyNavItems.map(({ id, label, Icon, href }) => {
+            const isActive = activeSection === id;
+            if (onSelectCompanyTab) {
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    onSelectCompanyTab(id);
+                    if (closeOnClick) setMobileNavOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
+                    isActive
+                      ? "bg-[#1A365D] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              );
+            }
             return (
-              <button
+              <Link
                 key={id}
-                type="button"
-                onClick={() => {
-                  onSelectCompanyTab(id);
-                  if (closeOnClick) setMobileNavOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
+                href={href}
+                onClick={() => closeOnClick && setMobileNavOpen(false)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                   isActive
                     ? "bg-[#1A365D] text-white shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
@@ -247,50 +270,61 @@ export function AdminShell({
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{label}</span>
-              </button>
+              </Link>
             );
-          }
-          return (
+          })}
+          <div className="pt-4 mt-3 border-t border-slate-100">
             <Link
-              key={id}
-              href={href}
+              href="/admin/institute"
               onClick={() => closeOnClick && setMobileNavOpen(false)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                isActive
-                  ? "bg-[#1A365D] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
-              }`}
+              className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-cyan-200 bg-cyan-50/70 text-xs font-extrabold text-[#1A365D] hover:bg-cyan-100 transition-colors"
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
+              <span className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-[#00B4D8]" /> Switch to Institute
+              </span>
+              <span>→</span>
             </Link>
-          );
-        })}
-      </div>
-
-      <div className="space-y-1.5 pt-4 border-t border-slate-100">
-        <p className="px-3 text-[11px] font-extrabold uppercase tracking-widest text-[#00B4D8] flex items-center gap-1.5">
-          <GraduationCap className="w-3.5 h-3.5" /> Institute
-        </p>
-        {instituteNavItems.map(({ id, label, Icon, href }) => {
-          const isActive = activeSection === id;
-          return (
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between px-3 pb-1">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#00B4D8] flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5" /> AivonTech Institute
+            </p>
+          </div>
+          {instituteNavItems.map(({ id, label, Icon, href }) => {
+            const isActive = activeSection === id;
+            return (
+              <Link
+                key={id}
+                href={href}
+                onClick={() => closeOnClick && setMobileNavOpen(false)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                  isActive
+                    ? "bg-[#1A365D] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <div className="pt-4 mt-3 border-t border-slate-100">
             <Link
-              key={id}
-              href={href}
+              href="/admin"
               onClick={() => closeOnClick && setMobileNavOpen(false)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                isActive
-                  ? "bg-[#1A365D] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
-              }`}
+              className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-[#1A365D] hover:bg-slate-100 transition-colors"
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
+              <span className="flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#00B4D8]" /> Switch to Company
+              </span>
+              <span>→</span>
             </Link>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+      )}
     </nav>
   );
 
@@ -325,21 +359,49 @@ export function AdminShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
-              <CheckCircle2 className="w-4 h-4" /> Protected Session
-            </span>
-            <Link
-              href="/careers"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
+            {/* Single Unified Dashboard Workspace Switcher */}
+            <div
+              role="group"
+              aria-label="Switch Admin Workspace"
+              className="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200"
             >
-              Public Careers
-            </Link>
-            <Link
-              href="/institute/courses"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
-            >
-              Institute Courses
-            </Link>
+              <Link
+                href="/admin"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                  activeWorkspace === "company"
+                    ? "bg-[#1A365D] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#1A365D]"
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" /> AivonTech
+              </Link>
+              <Link
+                href="/admin/institute"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                  activeWorkspace === "institute"
+                    ? "bg-[#00B4D8] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#1A365D]"
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" /> AivonTech Institute
+              </Link>
+            </div>
+
+            {activeWorkspace === "company" ? (
+              <Link
+                href="/careers"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
+              >
+                Public Careers
+              </Link>
+            ) : (
+              <Link
+                href="/institute/courses"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
+              >
+                Institute Site
+              </Link>
+            )}
             <button
               type="button"
               onClick={handleLogout}

@@ -296,3 +296,129 @@ def test_student_deactivated_refresh_rate_limit_audit_and_ownership(
     assert len(fail_logs) >= 5
     for log_row in fail_logs:
         assert "WrongPassword" not in str(log_row.details)
+
+
+def test_existing_company_oauth_and_password_users_activate_student_safely(
+    client: TestClient,
+    session: Session,
+    admin_user: User,
+) -> None:
+    """Existing role='user' accounts (including Google OAuth) activate Student profile without altering role."""
+    # 1. Create a passwordless Google-OAuth style company user (role='user', hashed_password=None)
+    oauth_user = User(
+        email="oauth.company@aivontech.com",
+        name="OAuth Learner",
+        hashed_password=None,
+        role="user",
+        is_active=True,
+        is_verified=True,
+    )
+    # Also create a password-based company user without a Student record yet
+    pw_user = User(
+        email="pw.company@aivontech.com",
+        name="Password Company User",
+        hashed_password=hash_password("CompanyPass!88"),
+        role="user",
+        is_active=True,
+        is_verified=True,
+    )
+    session.add(oauth_user)
+    session.add(pw_user)
+    session.commit()
+    session.refresh(oauth_user)
+    session.refresh(pw_user)
+
+    # Public signup MUST still reject existing company email with generic message and NOT change role
+    dup_res = client.post(
+        "/api/v1/institute/auth/signup",
+        json={
+            "name": "OAuth Learner",
+            "email": "oauth.company@aivontech.com",
+            "password": "SomeStrongPassword!9",
+        },
+    )
+    assert dup_res.status_code == 400
+    assert dup_res.json()["message"] == "Registration could not be completed. Please verify your details or sign in."
+    session.refresh(oauth_user)
+    assert oauth_user.role == "user"
+
+    # Unauthenticated activation is rejected (401)
+    assert client.post("/api/v1/institute/auth/activate-student").status_code == 401
+
+    # Admin user cannot call activate-student (403)
+    admin_res = client.post(
+        "/api/v1/auth/admin/login",
+        json={"email": admin_user.email, "password": "AdminPass!123"},
+    )
+    assert admin_res.status_code == 200
+    assert client.post("/api/v1/institute/auth/activate-student").status_code == 403
+    client.post("/api/v1/auth/logout")
+
+    # Password company user without Student record cannot student-login before activation (403)
+    no_stu_login = client.post(
+        "/api/v1/institute/auth/login",
+        json={"email": "pw.company@aivontech.com", "password": "CompanyPass!88"},
+    )
+    assert no_stu_login.status_code == 403
+
+    # OAuth company user activates Student profile via company Bearer/cookie session
+    oauth_token = create_access_token(str(oauth_user.id), role="user")
+    client.cookies.set("aivontech_access_token", oauth_token)
+    act_res = client.post(
+        "/api/v1/institute/auth/activate-student",
+        json={"phone": "03001112233", "city": "Dipalpur", "education": "BS CS"},
+    )
+    assert act_res.status_code == 200
+    act_body = act_res.json()["data"]
+    assert act_body["student"]["city"] == "Dipalpur"
+    assert act_body["student"]["enrollment_code"].startswith("AIV-STU-")
+    assert "aivontech_student_access_token" in client.cookies
+    assert "aivontech_student_refresh_token" in client.cookies
+    assert client.cookies.get("aivontech_access_token") == oauth_token
+
+    # User.role remains 'user' (no privilege mutation) and admin routes stay forbidden (403)
+    session.refresh(oauth_user)
+    assert oauth_user.role == "user"
+    assert client.get("/api/v1/institute/student/me").status_code == 200
+    assert client.get("/api/v1/institute/admin/courses").status_code == 403
+    assert client.get("/api/v1/admin/overview").status_code == 403
+
+    # Idempotent second call does not duplicate Student row
+    act_again = client.post("/api/v1/institute/auth/activate-student")
+    assert act_again.status_code == 200
+    assert act_again.json()["data"]["student"]["id"] == act_body["student"]["id"]
+
+    # Refresh token rotation works cleanly for active Student owned by role='user'
+    ref_res = client.post("/api/v1/institute/auth/refresh")
+    assert ref_res.status_code == 200
+    assert ref_res.json()["data"]["authenticated"] is True
+
+    # Audit log recorded student.activate
+    act_log = session.exec(
+        select(AuditLog).where(AuditLog.action == "student.activate")
+    ).first()
+    assert act_log is not None
+
+    # Deactivating Student blocks refresh & /student/me even when User.role == 'user'
+    stu_row = session.exec(select(Student).where(Student.user_id == oauth_user.id)).first()
+    assert stu_row is not None
+    stu_row.is_active = False
+    stu_row.updated_at = utcnow()
+    session.add(stu_row)
+    session.commit()
+    assert client.get("/api/v1/institute/student/me").status_code == 403
+    assert client.post("/api/v1/institute/auth/refresh").status_code == 403
+
+    # Activate password-based company user via /activate-student, then verify /institute/auth/login works
+    client.cookies.clear()
+    pw_token = create_access_token(str(pw_user.id), role="user")
+    client.cookies.set("aivontech_access_token", pw_token)
+    assert client.post("/api/v1/institute/auth/activate-student").status_code == 200
+    client.cookies.clear()
+    pw_login = client.post(
+        "/api/v1/institute/auth/login",
+        json={"email": "pw.company@aivontech.com", "password": "CompanyPass!88"},
+    )
+    assert pw_login.status_code == 200
+    assert client.get("/api/v1/institute/student/me").status_code == 200
+

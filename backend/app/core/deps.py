@@ -95,18 +95,41 @@ def require_role(*roles: str) -> Callable[[User], User]:
     return _role_checker
 
 
+def _has_active_student_profile(session: Session, user_id: uuid.UUID) -> bool:
+    """Return True when the user owns an active, non-deleted Student profile."""
+    student_id = session.exec(
+        select(Student.id).where(
+            Student.user_id == user_id,
+            Student.deleted_at.is_(None),
+            Student.is_active == True,  # noqa: E712
+        )
+    ).first()
+    return student_id is not None
+
+
+def _is_eligible_student_user(session: Session, user: User | None) -> bool:
+    """Allow dedicated student accounts or standard company users who activated a student profile."""
+    if not user:
+        return False
+    if user.role == "student":
+        return True
+    if user.role == "user":
+        return _has_active_student_profile(session, user.id)
+    return False
+
+
 def get_optional_student_user(
     request: Request,
     session: Session = Depends(get_session),
 ) -> User | None:
-    """Return authenticated active User with role=='student' from student cookie/Bearer."""
+    """Return authenticated active student User from student cookie/Bearer."""
     settings = get_settings()
     user = _resolve_user_from_token(
         request,
         session,
         cookie_name=settings.STUDENT_ACCESS_COOKIE_NAME,
     )
-    if not user or user.role != "student":
+    if not _is_eligible_student_user(session, user):
         return None
     return user
 
@@ -128,7 +151,7 @@ def get_current_student_user(
             detail="Student authentication required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if user.role != "student":
+    if not _is_eligible_student_user(session, user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Student access only.",

@@ -16,9 +16,20 @@ import {
   User,
 } from "lucide-react";
 import { ToastContainer, type ToastItem } from "@/components/admin/ToastBanner";
+import { ExistingCompanySessionCard } from "@/components/institute/ExistingCompanySessionCard";
 import { Logo } from "@/components/Logo";
 import { api, ApiError } from "@/lib/api";
 import { sanitizeInstituteNextPath } from "@/lib/utils";
+
+function validateClientPassword(pw: string): string | null {
+  if (pw.length < 8) return "Password must be at least 8 characters long.";
+  if (pw.length > 128) return "Password must be at most 128 characters long.";
+  if (!/[A-Z]/.test(pw)) return "Password must include at least one uppercase letter.";
+  if (!/[a-z]/.test(pw)) return "Password must include at least one lowercase letter.";
+  if (!/\d/.test(pw)) return "Password must include at least one digit.";
+  if (!/[^A-Za-z0-9]/.test(pw)) return "Password must include at least one special symbol.";
+  return null;
+}
 
 export function StudentSignupForm() {
   const router = useRouter();
@@ -49,6 +60,24 @@ export function StudentSignupForm() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const navigateToStudentPortal = useCallback(() => {
+    const rawNext =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
+    const safeNext = sanitizeInstituteNextPath(rawNext, "/institute/student");
+    router.push(safeNext);
+    router.refresh();
+  }, [router]);
+
+  const handleSessionError = useCallback(
+    (msg: string) => {
+      setErrorMessage(msg);
+      pushToast("error", msg);
+    },
+    [pushToast],
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -59,11 +88,10 @@ export function StudentSignupForm() {
       pushToast("error", msg);
       return;
     }
-    if (password.length < 8) {
-      const msg =
-        "Password must be at least 8 characters and include upper, lower, digit, and symbol.";
-      setErrorMessage(msg);
-      pushToast("error", msg);
+    const pwIssue = validateClientPassword(password);
+    if (pwIssue) {
+      setErrorMessage(pwIssue);
+      pushToast("error", pwIssue);
       return;
     }
 
@@ -78,13 +106,7 @@ export function StudentSignupForm() {
         education: education.trim() || null,
         website_hp: websiteHp || undefined,
       });
-      const rawNext =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("next")
-          : null;
-      const safeNext = sanitizeInstituteNextPath(rawNext, "/institute/student");
-      router.push(safeNext);
-      router.refresh();
+      navigateToStudentPortal();
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.message : "Registration failed. Please verify your inputs.";
@@ -114,11 +136,39 @@ export function StudentSignupForm() {
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 space-y-2"
           >
-            {errorMessage}
+            <p>{errorMessage}</p>
+            {errorMessage.toLowerCase().includes("sign in") && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs font-semibold">
+                <a
+                  href={api.auth.googleLoginUrl("/institute/login?oauth=1")}
+                  className="text-[#1A365D] underline hover:text-[#00B4D8]"
+                >
+                  Continue with Google
+                </a>
+                <Link href="/institute/login" className="text-[#00B4D8] underline hover:text-[#1A365D]">
+                  Student Sign in
+                </Link>
+                <Link
+                  href="/login?next=%2Finstitute%2Flogin"
+                  className="text-[#1A365D] underline hover:text-[#00B4D8]"
+                >
+                  Sign in with AivonTech password
+                </Link>
+              </div>
+            )}
           </div>
         )}
+
+        <ExistingCompanySessionCard
+          mode="signup"
+          phone={phone}
+          city={city}
+          education={education}
+          onActivated={navigateToStudentPortal}
+          onError={handleSessionError}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Anti-bot honeypot field */}
@@ -200,6 +250,28 @@ export function StudentSignupForm() {
               Use at least 8 characters with uppercase, lowercase, digit, and special character (avoid common
               passphrases).
             </p>
+            {password.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                {[
+                  { label: "8+ chars", ok: password.length >= 8 },
+                  { label: "Uppercase", ok: /[A-Z]/.test(password) },
+                  { label: "Lowercase", ok: /[a-z]/.test(password) },
+                  { label: "Number", ok: /\d/.test(password) },
+                  { label: "Symbol", ok: /[^A-Za-z0-9]/.test(password) },
+                ].map((rule) => (
+                  <span
+                    key={rule.label}
+                    className={`rounded-full px-2 py-0.5 font-medium ${
+                      rule.ok
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border border-slate-200"
+                    }`}
+                  >
+                    {rule.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

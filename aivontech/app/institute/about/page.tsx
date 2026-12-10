@@ -4,10 +4,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BadgeCheck,
+  CalendarCheck,
   CheckCircle2,
   Code2,
+  CreditCard,
   GraduationCap,
   MapPin,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { buildInstituteMetadata } from "@/lib/seo";
@@ -34,7 +38,7 @@ export default function InstituteAboutPage() {
           </h1>
           <p className="text-slate-200 text-base sm:text-lg font-light leading-relaxed max-w-3xl">
             Created inside AIvontech, our Institute trains aspiring engineers and working developers to design,
-            test, secure, and deploy real-world AI and cloud software systems.
+            test, secure, and deploy real-world AI and cloud software systems with complete academic accountability.
           </p>
         </section>
 
@@ -46,7 +50,7 @@ export default function InstituteAboutPage() {
             </div>
             <h2 className="text-xl font-extrabold text-[#1A365D]">Practitioner-First Curriculum</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Every module mirrors engineering workflows used on client delivery teams—from schema migrations and
+              Every module mirrors engineering workflows used on client delivery teams—from database schema design and
               automated tests to containerized deployments and security reviews.
             </p>
           </div>
@@ -57,9 +61,60 @@ export default function InstituteAboutPage() {
             </div>
             <h2 className="text-xl font-extrabold text-[#1A365D]">Accountable Cohort Model</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Students learn in structured batches with fixed schedules, tracked attendance, graded capstone
-              assessments, and mentor feedback—online and in-person.
+              Students learn in structured batches with fixed timings, tracked attendance, graded milestone
+              assessments, and direct mentor feedback—both in-person at Depalpur and live online.
             </p>
+          </div>
+        </section>
+
+        {/* Academic Governance & Portal Transparency */}
+        <section className="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm space-y-6">
+          <div className="space-y-1">
+            <p className="text-xs font-extrabold uppercase tracking-widest text-[#00B4D8]">
+              Clear Academic Policies
+            </p>
+            <h2 className="text-2xl font-extrabold text-[#1A365D]">
+              How Admissions, Attendance, Fees &amp; Grading Operate
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 space-y-2">
+              <p className="font-bold text-[#1A365D] flex items-center gap-2 text-sm">
+                <CalendarCheck className="w-4 h-4 text-[#00B4D8]" /> Live Seat &amp; Batch Assignment
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Public catalogs reflect real available batch seats. Approved applicants are placed into named cohorts with fixed class timings and assigned lead instructors.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 space-y-2">
+              <p className="font-bold text-[#1A365D] flex items-center gap-2 text-sm">
+                <CreditCard className="w-4 h-4 text-[#00B4D8]" /> Transparent Auto-Calculated Fees
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Student invoices inside My Learning track total tuition billed, verified payments received, pending balances, and receipt references without hidden charges.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 space-y-2">
+              <p className="font-bold text-[#1A365D] flex items-center gap-2 text-sm">
+                <ShieldCheck className="w-4 h-4 text-[#00B4D8]" /> Role-Isolated Student Data
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Every student accesses only their own enrollments, attendance, results, invoices, and certificates via backend-verified authentication.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 space-y-2">
+              <p className="font-bold text-[#1A365D] flex items-center gap-2 text-sm">
+                <BadgeCheck className="w-4 h-4 text-[#00B4D8]" /> Public Employer Verification
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Issued completion certificates include downloadable PDFs and permanent verification codes checkable on our{" "}
+                <Link href="/institute/verify" className="font-bold text-[#00B4D8] hover:underline">
+                  Verify Certificate
+                </Link>{" "}
+                registry.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -89,13 +144,13 @@ export default function InstituteAboutPage() {
         <section className="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#00B4D8]">
-              <MapPin className="w-4 h-4" /> Campus & Live Hybrid Cohorts
+              <MapPin className="w-4 h-4" /> Campus &amp; Live Hybrid Cohorts
             </div>
             <h2 className="text-xl font-extrabold text-[#1A365D]">
               Depalpur, District Okara, Punjab · Live Remote Across Pakistan
             </h2>
             <p className="text-sm text-slate-500">
-              Admissions inquiries: 03704570873 · contact@aivontech.com
+              Admissions Desk (Mon–Sat, 9:00 AM – 6:00 PM PKT): 03704570873 · contact@aivontech.com
             </p>
           </div>
 
@@ -105,6 +160,12 @@ export default function InstituteAboutPage() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1A365D] hover:bg-[#00B4D8] text-white text-sm font-bold transition-colors"
             >
               View Courses <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/institute/verify"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 hover:border-[#00B4D8] text-[#1A365D] text-sm font-bold transition-colors"
+            >
+              Verify Certificate
             </Link>
             <Link
               href="/"
