@@ -14,22 +14,23 @@ import {
   CalendarCheck,
   ClipboardCheck,
   CreditCard,
+  ExternalLink,
   FileText,
   GraduationCap,
   Layers,
   LayoutDashboard,
   Loader2,
-  LogOut,
-  Menu,
   MessageSquare,
   ShieldCheck,
   UserCheck,
   Users,
-  X,
 } from "lucide-react";
+import {
+  DashboardWorkspaceShell,
+  type WorkspaceNavGroup,
+} from "@/components/DashboardWorkspaceShell";
 import { ToastContainer, type ToastItem } from "@/components/admin/ToastBanner";
 import { ForcePasswordChangeCard } from "@/components/ForcePasswordChangeCard";
-import { Logo } from "@/components/Logo";
 import { api, ApiError, type UserPublic } from "@/lib/api";
 
 export type CompanyTab = "overview" | "jobs" | "applications" | "users";
@@ -65,7 +66,6 @@ export function AdminShell({
   const pathname = usePathname();
   const [user, setUser] = useState<UserPublic | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(0);
 
@@ -118,7 +118,7 @@ export function AdminShell({
 
   if (loading || !user) {
     return (
-      <div className="min-h-[75vh] bg-[#F8FAFC] pt-28 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-[#00B4D8] animate-spin" />
       </div>
     );
@@ -126,19 +126,25 @@ export function AdminShell({
 
   if (user.must_change_password) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] pt-28 pb-20 px-4 sm:px-6 lg:px-8">
-        <ForcePasswordChangeCard
-          user={user}
-          onPasswordChanged={(updated) => {
-            setUser(updated);
-            pushToast("success", "Temporary password updated. Welcome to Admin Console.");
-          }}
-          onLogout={handleLogout}
-        />
+      <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+        <div className="w-full max-w-lg">
+          <ForcePasswordChangeCard
+            user={user}
+            onPasswordChanged={(updated) => {
+              setUser(updated);
+              pushToast("success", "Temporary password updated. Welcome to Admin Console.");
+            }}
+            onLogout={handleLogout}
+          />
+        </div>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }
+
+  const activeWorkspace: "company" | "institute" = activeSection.startsWith("institute-")
+    ? "institute"
+    : "company";
 
   const companyNavItems: { id: CompanyTab; label: string; Icon: typeof LayoutDashboard; href: string }[] = [
     { id: "overview", label: "Overview & Inquiries", Icon: LayoutDashboard, href: "/admin" },
@@ -148,290 +154,141 @@ export function AdminShell({
   ];
 
   const instituteNavItems = [
-    {
-      id: "institute-overview" as const,
-      label: "Overview",
-      Icon: BarChart3,
-      href: "/admin/institute",
-    },
-    {
-      id: "institute-courses" as const,
-      label: "Courses",
-      Icon: BookOpen,
-      href: "/admin/institute/courses",
-    },
-    {
-      id: "institute-batches" as const,
-      label: "Batches",
-      Icon: Layers,
-      href: "/admin/institute/batches",
-    },
-    {
-      id: "institute-enrollments" as const,
-      label: "Enrollments",
-      Icon: ClipboardCheck,
-      href: "/admin/institute/enrollments",
-    },
-    {
-      id: "institute-students" as const,
-      label: "Students",
-      Icon: GraduationCap,
-      href: "/admin/institute/students",
-    },
-    {
-      id: "institute-instructors" as const,
-      label: "Instructors",
-      Icon: UserCheck,
-      href: "/admin/institute/instructors",
-    },
-    {
-      id: "institute-attendance" as const,
-      label: "Attendance",
-      Icon: CalendarCheck,
-      href: "/admin/institute/attendance",
-    },
-    {
-      id: "institute-results" as const,
-      label: "Results & Marks",
-      Icon: Award,
-      href: "/admin/institute/results",
-    },
-    {
-      id: "institute-fees" as const,
-      label: "Fees & Payments",
-      Icon: CreditCard,
-      href: "/admin/institute/fees",
-    },
-    {
-      id: "institute-announcements" as const,
-      label: "Announcements",
-      Icon: Bell,
-      href: "/admin/institute/announcements",
-    },
-    {
-      id: "institute-certificates" as const,
-      label: "Certificates",
-      Icon: BadgeCheck,
-      href: "/admin/institute/certificates",
-    },
-    {
-      id: "institute-enquiries" as const,
-      label: "Enquiries",
-      Icon: MessageSquare,
-      href: "/admin/institute/enquiries",
-    },
+    { id: "institute-overview" as const, label: "Overview", Icon: BarChart3, href: "/admin/institute" },
+    { id: "institute-courses" as const, label: "Courses", Icon: BookOpen, href: "/admin/institute/courses" },
+    { id: "institute-batches" as const, label: "Batches", Icon: Layers, href: "/admin/institute/batches" },
+    { id: "institute-enrollments" as const, label: "Enrollments", Icon: ClipboardCheck, href: "/admin/institute/enrollments" },
+    { id: "institute-students" as const, label: "Students", Icon: GraduationCap, href: "/admin/institute/students" },
+    { id: "institute-instructors" as const, label: "Instructors", Icon: UserCheck, href: "/admin/institute/instructors" },
+    { id: "institute-attendance" as const, label: "Attendance", Icon: CalendarCheck, href: "/admin/institute/attendance" },
+    { id: "institute-results" as const, label: "Results & Marks", Icon: Award, href: "/admin/institute/results" },
+    { id: "institute-fees" as const, label: "Fees & Payments", Icon: CreditCard, href: "/admin/institute/fees" },
+    { id: "institute-announcements" as const, label: "Announcements", Icon: Bell, href: "/admin/institute/announcements" },
+    { id: "institute-certificates" as const, label: "Certificates", Icon: BadgeCheck, href: "/admin/institute/certificates" },
+    { id: "institute-enquiries" as const, label: "Enquiries", Icon: MessageSquare, href: "/admin/institute/enquiries" },
   ];
 
-  const activeWorkspace: "company" | "institute" = activeSection.startsWith("institute-")
-    ? "institute"
-    : "company";
+  const navGroups: WorkspaceNavGroup[] =
+    activeWorkspace === "company"
+      ? [
+          {
+            heading: "AivonTech Company",
+            items: companyNavItems.map((item) => ({
+              id: item.id,
+              label: item.label,
+              Icon: item.Icon,
+              href: onSelectCompanyTab ? undefined : item.href,
+              active: activeSection === item.id,
+              onClick: onSelectCompanyTab ? () => onSelectCompanyTab(item.id) : undefined,
+            })),
+          },
+          {
+            heading: "Public Site",
+            items: [
+              { id: "pub-home", label: "Company Website", Icon: ExternalLink, href: "/", active: false },
+              { id: "pub-careers", label: "Public Careers", Icon: Briefcase, href: "/careers", active: false },
+            ],
+          },
+        ]
+      : [
+          {
+            heading: "AivonTech Institute",
+            accent: "cyan",
+            items: instituteNavItems.map((item) => ({
+              id: item.id,
+              label: item.label,
+              Icon: item.Icon,
+              href: item.href,
+              active: activeSection === item.id,
+            })),
+          },
+          {
+            heading: "Public Site",
+            items: [
+              { id: "pub-inst", label: "Institute Website", Icon: ExternalLink, href: "/institute", active: false },
+              { id: "pub-courses", label: "Active Courses", Icon: BookOpen, href: "/institute/courses", active: false },
+              { id: "pub-co", label: "Company Website", Icon: Building2, href: "/", active: false },
+            ],
+          },
+        ];
 
-  const renderSidebarLinks = (closeOnClick = false) => (
-    <nav aria-label="Admin navigation" className="space-y-4">
-      {activeWorkspace === "company" ? (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between px-3 pb-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#1A365D] flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#00B4D8]" /> AivonTech Company
-            </p>
-          </div>
-          {companyNavItems.map(({ id, label, Icon, href }) => {
-            const isActive = activeSection === id;
-            if (onSelectCompanyTab) {
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    onSelectCompanyTab(id);
-                    if (closeOnClick) setMobileNavOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-                    isActive
-                      ? "bg-[#1A365D] text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{label}</span>
-                </button>
-              );
-            }
-            return (
-              <Link
-                key={id}
-                href={href}
-                onClick={() => closeOnClick && setMobileNavOpen(false)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                  isActive
-                    ? "bg-[#1A365D] text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-          <div className="pt-4 mt-3 border-t border-slate-100">
-            <Link
-              href="/admin/institute"
-              onClick={() => closeOnClick && setMobileNavOpen(false)}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-cyan-200 bg-cyan-50/70 text-xs font-extrabold text-[#1A365D] hover:bg-cyan-100 transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-[#00B4D8]" /> Switch to Institute
-              </span>
-              <span>→</span>
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between px-3 pb-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#00B4D8] flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5" /> AivonTech Institute
-            </p>
-          </div>
-          {instituteNavItems.map(({ id, label, Icon, href }) => {
-            const isActive = activeSection === id;
-            return (
-              <Link
-                key={id}
-                href={href}
-                onClick={() => closeOnClick && setMobileNavOpen(false)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                  isActive
-                    ? "bg-[#1A365D] text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-[#1A365D]"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-          <div className="pt-4 mt-3 border-t border-slate-100">
-            <Link
-              href="/admin"
-              onClick={() => closeOnClick && setMobileNavOpen(false)}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-[#1A365D] hover:bg-slate-100 transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#00B4D8]" /> Switch to Company
-              </span>
-              <span>→</span>
-            </Link>
-          </div>
-        </div>
-      )}
-    </nav>
+  const workspaceToggle = (size: "sidebar" | "header") => (
+    <div
+      role="group"
+      aria-label="Switch Admin Workspace"
+      className={`grid grid-cols-2 gap-1 rounded-xl p-1 ${
+        size === "sidebar"
+          ? "bg-white/10 border border-white/10"
+          : "bg-slate-100 border border-slate-200"
+      }`}
+    >
+      <Link
+        href="/admin"
+        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+          activeWorkspace === "company"
+            ? size === "sidebar"
+              ? "bg-white text-[#0F2544] shadow-xs"
+              : "bg-[#1A365D] text-white shadow-xs"
+            : size === "sidebar"
+              ? "text-slate-300 hover:text-white"
+              : "text-slate-600 hover:text-[#1A365D]"
+        }`}
+      >
+        <Building2 className="w-3.5 h-3.5" /> AivonTech
+      </Link>
+      <Link
+        href="/admin/institute"
+        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+          activeWorkspace === "institute"
+            ? "bg-[#00B4D8] text-[#0F2544] shadow-xs"
+            : size === "sidebar"
+              ? "text-slate-300 hover:text-white"
+              : "text-slate-600 hover:text-[#1A365D]"
+        }`}
+      >
+        <GraduationCap className="w-3.5 h-3.5" /> Institute
+      </Link>
+    </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-28 pb-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Top Admin Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 rounded-[2rem] p-5 sm:p-7 shadow-sm">
-          <div className="flex items-center gap-4 min-w-0">
-            <button
-              type="button"
-              aria-label="Toggle admin sidebar"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="lg:hidden p-2.5 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50"
-            >
-              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#1A365D]/5 border border-slate-200 flex items-center justify-center p-2">
-              <Logo variant="icon" className="w-full h-full" />
-            </div>
+    <>
+      <DashboardWorkspaceShell
+        brandTitle={activeWorkspace === "institute" ? "AivonTech Institute" : "AIvontech"}
+        brandSubtitle="Admin Console"
+        brandHref={activeWorkspace === "institute" ? "/admin/institute" : "/admin"}
+        roleBadge={user.role}
+        userName={user.name}
+        userEmail={user.email}
+        navGroups={navGroups}
+        sidebarHeaderExtra={workspaceToggle("sidebar")}
+        headerLeft={
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShieldCheck className="w-5 h-5 text-[#00B4D8] shrink-0 hidden sm:block" />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#1A365D] truncate">
-                  AIvontech Admin Console
-                </h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#00B4D8]/10 text-[#00B4D8]">
-                  <ShieldCheck className="w-3.5 h-3.5" /> {user.role}
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 truncate">{user.email}</p>
+              <p className="text-sm sm:text-base font-extrabold text-[#1A365D] truncate">
+                {activeWorkspace === "institute"
+                  ? "AivonTech Institute Management"
+                  : "AivonTech Company Management"}
+              </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {/* Single Unified Dashboard Workspace Switcher */}
-            <div
-              role="group"
-              aria-label="Switch Admin Workspace"
-              className="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200"
-            >
-              <Link
-                href="/admin"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                  activeWorkspace === "company"
-                    ? "bg-[#1A365D] text-white shadow-xs"
-                    : "text-slate-600 hover:text-[#1A365D]"
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5" /> AivonTech
-              </Link>
-              <Link
-                href="/admin/institute"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                  activeWorkspace === "institute"
-                    ? "bg-[#00B4D8] text-white shadow-xs"
-                    : "text-slate-600 hover:text-[#1A365D]"
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5" /> AivonTech Institute
-              </Link>
-            </div>
-
-            {activeWorkspace === "company" ? (
-              <Link
-                href="/careers"
-                className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
-              >
-                Public Careers
-              </Link>
-            ) : (
-              <Link
-                href="/institute/courses"
-                className="px-3.5 py-2 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-sm font-semibold transition-colors"
-              >
-                Institute Site
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition-colors"
-            >
-              <LogOut className="w-4 h-4" /> Sign out
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Drawer Navigation */}
-        {mobileNavOpen && (
-          <div className="lg:hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            {renderSidebarLinks(true)}
-          </div>
-        )}
-
-        {/* Sidebar + Main Content Grid */}
-        <div className="flex flex-col lg:flex-row gap-6 items-start">
-          <aside className="hidden lg:block w-64 shrink-0 bg-white border border-slate-200 rounded-[2rem] p-5 shadow-sm sticky top-28">
-            {renderSidebarLinks()}
-          </aside>
-
-          <div className="flex-1 min-w-0 w-full space-y-6">
-            {children({ user, pushToast })}
-          </div>
-        </div>
-      </div>
-
+        }
+        headerCenter={workspaceToggle("header")}
+        headerRight={
+          <Link
+            href={activeWorkspace === "institute" ? "/institute" : "/"}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-[#1A365D] hover:bg-slate-50 text-xs font-bold transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-[#00B4D8]" />
+            {activeWorkspace === "institute" ? "View Institute" : "View Website"}
+          </Link>
+        }
+        onLogout={handleLogout}
+      >
+        {children({ user, pushToast })}
+      </DashboardWorkspaceShell>
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-    </div>
+    </>
   );
 }

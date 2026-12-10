@@ -436,7 +436,7 @@ export default function AdminDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[75vh] bg-[#F8FAFC] pt-28 flex items-center justify-center">
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-[#00B4D8] animate-spin" />
         </div>
       }
